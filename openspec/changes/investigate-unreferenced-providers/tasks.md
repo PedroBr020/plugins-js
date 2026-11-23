@@ -38,9 +38,9 @@
 
 ## 6. Validação integrada
 
-- [ ] 6.1 Executar `npm run lint`, `npm test` e `npm run build:min`; confirmar que nenhum arquivo gerado foi editado à mão e que as specs alteradas continuam válidas com `openspec validate investigate-unreferenced-providers`.
-- [ ] 6.2 Para cada provedor recuperado, executar a verificação online completa com `npm run test:online -- --provider <id>` e `--record` somente quando os critérios de status forem atendidos; registrar o resultado sanitizado no design.
-- [ ] 6.3 Revisar design, specs e relatórios para confirmar ausência de credenciais, cookies, tokens, URLs de mídia assinadas, links magnet e canal do ntfy.
+- [x] 6.1 Executar `npm run lint`, `npm test` e `npm run build:min`; confirmar que nenhum arquivo gerado foi editado à mão e que as specs alteradas continuam válidas com `openspec validate investigate-unreferenced-providers`.
+- [x] 6.2 Para cada provedor recuperado, executar a verificação online completa com `npm run test:online -- --provider <id>` e `--record` somente quando os critérios de status forem atendidos; registrar o resultado sanitizado no design.
+- [x] 6.3 Revisar design, specs e relatórios para confirmar ausência de credenciais, cookies, tokens, URLs de mídia assinadas, links magnet e canal do ntfy.
 
 ## Workflow follow-up
 
