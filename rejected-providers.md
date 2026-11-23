@@ -7,6 +7,7 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 | [TorrentFilmesX](#torrentfilmesx) | `torrentfilmesx` | Bloqueio anti-bot | Desafio gerenciado do Cloudflare (HTTP 403) sem serviço aberto alternativo | 2026-11-09 |
 | [Raflix](#raflix) | `raflix` | Escopo ou duplicidade | Removido do catálogo publicado por decisão editorial do mantenedor | 2026-11-12 |
 | [AnimeTR](#animetr) | `animetr` | Escopo ou duplicidade | Catálogo apenas com legendas e dublagem em turco, sem conteúdo PT-BR | 2026-11-19 |
+| [VidSrc](#vidsrc) | `vidsrc` | Execução incompatível | URLs de mídia cifradas e dependentes de módulo WebAssembly, indisponível no runtime | 2026-11-23 |
 
 ## TorrentFilmesX
 
@@ -34,3 +35,12 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 4. **Motivo:** O catálogo de anime e donghua oferece legendas em turco e, em alguns casos, dublagem em turco. A investigação não identificou áudio ou legendas em português do Brasil.
 5. **Evidência e referência:** Em 2026-11-19, a página inicial declarou `lang="tr"` e `og:locale="tr_TR"`. O JSON-LD do episódio consultado informou `inLanguage: "tr"` e `subtitleLanguage: "tr"`, e o FAQ confirmou as legendas em turco. A consulta direta ao iframe principal em `asyaanimeleri.pw` retornou `HTTP 404`. Evidências registradas no `design.md` da mudança `rejeitar-provedor-animetr`.
 6. **Critério de reavaliação:** A fonte passar a oferecer áudio ou legendas em português do Brasil e uma nova proposta OpenSpec documentar a evidência.
+
+## VidSrc
+
+1. **Data da rejeição:** 2026-11-23
+2. **Categoria:** Execução incompatível
+3. **Domínios investigados:** `vidsrc.sh` (embed e `vs_src.php`) e `data.vidsrc.sh` (metadados e módulo de decifragem); o host do player é entregue por `vs_src.php` e varia entre execuções, por isso não é fixado.
+4. **Motivo:** O embed entrega `data.stream_urls` como string cifrada em ChaCha20, decifrada no navegador por um módulo WebAssembly gerado a cada janela de cinco minutos; sem executar esse módulo não existe URL de mídia, e o runtime QuickJS do NuvioTV não oferece WebAssembly nem `TextDecoder`, com uso proibido por `docs/arch.md`. As `cast_urls` em texto claro respondem `403` com desafio Cloudflare e passam por captcha. O metadado também não publica legendas: `default_subs` veio vazio nos cinco títulos consultados e a fonte delega a busca ao OpenSubtitles pelo navegador, então o conteúdo legendado não tem evidência verificável.
+5. **Evidência e referência:** Investigação de 2026-11-23. `GET /embed/movie/<id>` declara `data-api` em `vs_src.php`, que devolve `src` para o host do player; a página interna publica `api` (filme) ou `streamBase` (série) com credencial efêmera de uso único; `data.vidsrc.sh/api.php` respondeu `200` com `stream_urls` cifrado e indicação de módulo `vs`; o módulo respondeu `200 application/wasm` com 6.978 bytes e assinatura `\0asm`; o `vsdec.js` do player documenta ChaCha20 com `WebAssembly.instantiate` e `TextDecoder`. Registro no `design.md` desta change; nota anterior em `docs/provider-investigation.md` (seção 3.8) e na change arquivada `2026-11-12-novo-provedor-vaqueirofilmes`.
+6. **Critério de reavaliação:** A fonte passar a entregar as URLs de mídia em texto claro, ou o runtime do app passar a suportar WebAssembly com decisão de arquitetura registrada, e a fonte publicar legendas em português do Brasil verificáveis, com nova proposta OpenSpec documentando a evidência.
