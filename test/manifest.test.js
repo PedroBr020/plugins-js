@@ -10,6 +10,17 @@ const manifest = readManifestSource(ROOT);
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const MEDIA_TYPES = ['movie', 'tv'];
+const DISABLED_MESSAGE = 'enabled deve ser true: provedor inviável sai do manifest e entra em rejected-providers.md';
+
+function assertEnabled(scraper) {
+  assert.equal(scraper.enabled, true, DISABLED_MESSAGE);
+}
+
+test('provedor desativado no manifest exige a remoção', () => {
+  assert.throws(() => assertEnabled({ id: 'fonte', enabled: false }), /provedor inviável sai do manifest/);
+  assert.throws(() => assertEnabled({ id: 'fonte' }), /provedor inviável sai do manifest/);
+  assert.doesNotThrow(() => assertEnabled({ id: 'fonte', enabled: true }));
+});
 
 test('manifest possui metadados do repositório', () => {
   assert.equal(typeof manifest.name, 'string');
@@ -29,7 +40,7 @@ for (const scraper of manifest.scrapers) {
       assert.equal(typeof scraper[field], 'string', `${field} deve ser texto`);
     }
     assert.match(scraper.version, SEMVER);
-    assert.equal(typeof scraper.enabled, 'boolean');
+    assertEnabled(scraper);
     assert.ok(scraper.supportedTypes.length > 0);
     assert.ok(scraper.supportedTypes.every((type) => MEDIA_TYPES.includes(type)));
     assert.ok(scraper.formats.length > 0, 'formats não pode ser vazio');

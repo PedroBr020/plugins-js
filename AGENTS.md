@@ -11,7 +11,7 @@ Guia para agentes de IA e contribuidores deste repositório.
 
 ## Fluxo de trabalho (OpenSpec)
 
-1. Toda mudança de comportamento (provedor novo, alteração de contrato, build ou manifest) começa por uma proposta em `openspec/changes/<nome>/` (`/opsx:propose`).
+1. Toda mudança de comportamento (provedor novo, alteração de contrato, build ou manifest) começa por uma proposta em `openspec/changes/<nome>/` (`/opsx:propose`). Exceção: a investigação de uma fonte nova, sem change anterior, que termina em rejeição não precisa de change. Basta editar `rejected-providers.md` diretamente, com a evidência no campo `Evidência e referência`, em commit `docs(rejected-providers): registra rejeição do <Provedor>` sem a linha `OpenSpec:`. A rejeição dentro de uma change aberta e a remoção de provedor publicado continuam passando por change.
 2. Implemente a partir das tarefas da mudança (`/opsx:apply`) e arquive ao concluir (`/opsx:archive`). Só arquive com todos os casos de teste da mudança passando ou com o que ficou fora declarado explicitamente.
 3. Specs descrevem o quê e o comportamento esperado; detalhes de implementação ficam no `design.md` da mudança.
 4. Artefatos em pt-BR; títulos estruturais do OpenSpec e palavras SHALL/MUST em inglês.
@@ -74,7 +74,7 @@ Guia para agentes de IA e contribuidores deste repositório.
 6. Decisões de um único provedor ou mudança, questões em aberto e validação da mudança ficam no `design.md` da change. O relatório local guarda os detalhes da rodada online e a spec da capacidade descreve o comportamento esperado.
 7. Use listas numeradas; não use fluxogramas nem diagramas.
 8. Antes de investigar ou implementar um novo provedor, consulte [docs/provider-investigation.md](docs/provider-investigation.md) e [rejected-providers.md](rejected-providers.md). Quando a mudança introduzir um método novo ou uma variação relevante reutilizável, atualize o guia na mesma mudança, com referências de código e testes e os limites observados. Distinga método em uso, bloco disponível, sem uso e hipótese; evidência online e status continuam em `providers.md`. O guia é um catálogo de métodos: quando um provedor sai para [rejected-providers.md](rejected-providers.md), seus métodos permanecem como **Sem uso**, com o hash do último commit que contém o código no lugar dos links para `src/` e `test/`, sem renumerar as seções.
-9. Toda fonte investigada e rejeitada para publicação, ou provedor publicado removido em definitivo do repositório, deve ser registrada em [rejected-providers.md](rejected-providers.md) ao encerrar a investigação ou na mesma mudança da remoção. Provedores apenas desabilitados (`enabled: false`) permanecem em `providers.md` com `⚫ Desativado`.
+9. Toda fonte investigada e rejeitada para publicação, ou provedor publicado removido em definitivo do repositório, deve ser registrada em [rejected-providers.md](rejected-providers.md) ao encerrar a investigação ou na mesma mudança da remoção. O repositório não mantém provedores desativados: todo provedor do manifest tem `enabled: true`. O provedor que se torna inviável (passa a exigir conta, chave ou senha, fica atrás de desafio anti-bot sem alternativa aberta, deixa de entregar mídia, usa execução incompatível ou sai do escopo) é removido do manifest, do código, dos testes e de `providers.md` e registrado em `rejected-providers.md` na mesma mudança.
 
 ### Provedores rejeitados (`rejected-providers.md`)
 
@@ -83,6 +83,7 @@ Guia para agentes de IA e contribuidores deste repositório.
 3. Use na coluna e no campo `Categoria` exatamente um dos cinco valores fechados: `Bloqueio anti-bot`, `Autenticação ou chave`, `Execução incompatível`, `Sem mídia utilizável` ou `Escopo ou duplicidade`.
 4. Crie uma seção `## <Provedor>` para cada linha da tabela (em correspondência 1-para-1), usando lista numerada com os seis campos obrigatórios na seguinte ordem: `Data da rejeição`, `Categoria`, `Domínios investigados`, `Motivo`, `Evidência e referência` e `Critério de reavaliação`.
 5. Nenhum `ID` listado em `rejected-providers.md` pode constar em `src/manifest.json`. Se um provedor rejeitado voltar a ser implementado e publicado, remova sua entrada de `rejected-providers.md` na mesma mudança que o inclui em `src/manifest.json`.
-6. Players, hosts ou opções descartadas isoladamente dentro de um provedor ativo continuam documentados apenas em `docs/provider-investigation.md` e no `design.md` da change, sem entrar em `rejected-providers.md`.
-7. Nunca registre segredos, tokens, cookies de sessão, credenciais na URL, links `magnet:?`, URLs assinadas de mídia ou hashes SHA-256 em `rejected-providers.md`.
+6. A seção de um provedor publicado e removido cita no campo `Evidência e referência` a frase `Removido após o commit` seguida, entre crases, do hash curto do último commit que ainda contém o provedor (`git rev-parse --short HEAD` lido logo antes do commit de remoção). O teste confere o formato e se o ID está no manifest desse commit; o código é recuperado com `git show <hash>:src/<id>/`.
+7. Players, hosts ou opções descartadas isoladamente dentro de um provedor ativo continuam documentados apenas em `docs/provider-investigation.md` e no `design.md` da change, sem entrar em `rejected-providers.md`.
+8. Nunca registre segredos, tokens, cookies de sessão, credenciais na URL, links `magnet:?`, URLs assinadas de mídia ou hashes SHA-256 em `rejected-providers.md`. O hash de commit da referência `Removido após o commit` é permitido.
 

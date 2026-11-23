@@ -167,10 +167,11 @@ test('provedor de um único tipo comprova funcionamento sem exigir o outro', () 
   assert.deepEqual(summary.indicators, ['tv 1/5']);
 });
 
-test('enabled: false tem prioridade e resulta em Desativado', () => {
+test('não existe status Desativado: enabled não altera a classificação', () => {
+  assert.equal(Object.values(classifyModule.STATUSES).includes('Desativado'), false);
   const summary = classifyModule.aggregateProvider({
     provider: { enabled: false, supportedTypes: ['movie'] },
     cases: [movieCase('Resolvido')],
   });
-  assert.equal(summary.status, 'Desativado');
+  assert.equal(summary.status, 'Estável');
 });

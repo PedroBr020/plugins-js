@@ -198,26 +198,6 @@ export async function runCli({
     return 3;
   }
 
-  if (provider.enabled === false) {
-    const summary = aggregateProvider({ provider, cases: [] });
-    const report = buildReport({
-      runId,
-      generatedAt: now().toISOString(),
-      provider,
-      identity,
-      selection,
-      cases: [],
-      summary,
-    });
-    const reportPath = persistReport({ writeReportImpl, artifactsDir, report, logError });
-    if (!reportPath) return 3;
-    log(formatSummary(report, reportPath));
-    if (options.record) {
-      return await recordAndReportError({ report, rootDir, recordImpl, logError });
-    }
-    return 2;
-  }
-
   const tmdbApiKey = readTmdbApiKey(env);
   const cases = await runProviderSample({
     provider,

@@ -57,15 +57,14 @@ Todos os testes de desenvolvimento rodam em Node, sem o app Nuvio instalado, sem
 
 ## 7. Status dos provedores
 
-O status em `providers.md` reflete a evidência online aplicável ao pacote e ao perfil avaliados. Aprovação e cobertura de testes offline não participam da classificação. Na tabela, `Estável` usa `🟢`, `Parcial` usa `🔵`, `Instável` usa `🔴`, `Não verificado` usa `🟠` e `Desativado` usa `⚫`.
+O status em `providers.md` reflete a evidência online aplicável ao pacote e ao perfil avaliados. Aprovação e cobertura de testes offline não participam da classificação. Na tabela, `Estável` usa `🟢`, `Parcial` usa `🔵`, `Instável` usa `🔴` e `Não verificado` usa `🟠`. Não existe status de provedor desativado: o provedor inviável é removido e registrado em `rejected-providers.md`.
 
 1. **Estável:** ao menos um título resolvido em cada tipo suportado. A proporção (`movie 1/5`, `tv 1/5`) é apenas um indicativo de acervo na amostra e não muda o requisito mínimo.
 2. **Parcial:** ao menos um tipo comprovado e outro concluído sem resolução (todos os cinco casos como `Sem resultado` ou `Falha`).
 3. **Instável:** todos os tipos concluídos sem resolução.
 4. **Não verificado:** sem evidência online válida para o pacote e o perfil atuais. Inclui tentativas inconclusivas que não comprovam todos os tipos, falhas de preparação e alterações na configuração avaliada.
-5. **Desativado:** `enabled: false` no manifest tem prioridade sobre qualquer evidência.
-6. Casos inconclusivos permanecem visíveis e não reduzem o denominador de cinco. A quantidade de streams e o número de títulos resolvidos não compensam um tipo sem resolução, e um caso inconclusivo não é descrito como ausência no acervo.
-7. O caso de referência do monitor não participa desta classificação. Uma falha nele indica regressão do caso anotado e não muda o status público, que exige a rodada completa.
+5. Casos inconclusivos permanecem visíveis e não reduzem o denominador de cinco. A quantidade de streams e o número de títulos resolvidos não compensam um tipo sem resolução, e um caso inconclusivo não é descrito como ausência no acervo.
+6. O caso de referência do monitor não participa desta classificação. Uma falha nele indica regressão do caso anotado e não muda o status público, que exige a rodada completa.
 
 ## 8. Resumo e registro
 

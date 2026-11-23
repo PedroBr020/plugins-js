@@ -20,7 +20,6 @@ export const STATUSES = Object.freeze({
   PARTIAL: 'Parcial',
   UNSTABLE: 'Instável',
   UNVERIFIED: 'Não verificado',
-  DISABLED: 'Desativado',
 });
 
 export const DEFAULT_SAMPLE_SIZE = 5;
@@ -172,7 +171,7 @@ export function aggregateProvider({ provider, cases, sampleSize = DEFAULT_SAMPLE
   }
 
   const states = Object.values(types).map((type) => type.state);
-  const status = statusForTypes(provider.enabled, states);
+  const status = statusForTypes(states);
 
   let exitCode = 0;
   if (states.includes('indeterminate')) exitCode = 2;
@@ -189,12 +188,11 @@ export function aggregateProvider({ provider, cases, sampleSize = DEFAULT_SAMPLE
 
 /**
  * Determina o status geral a partir dos estados dos tipos suportados.
- * @param {boolean|undefined} enabled - Indicação do manifest.
+ * Não há status de provedor desativado: o provedor inviável é removido do repositório.
  * @param {string[]} states - Estados dos tipos suportados.
  * @returns {string} Status público.
  */
-export function statusForTypes(enabled, states) {
-  if (enabled === false) return STATUSES.DISABLED;
+export function statusForTypes(states) {
   if (states.every((state) => state === 'resolved')) return STATUSES.STABLE;
   if (states.every((state) => state === 'empty')) return STATUSES.UNSTABLE;
   if (states.includes('resolved') && !states.includes('indeterminate')) return STATUSES.PARTIAL;

@@ -10,7 +10,7 @@ Mapa de metodologias para estudar uma fonte e escolher um caminho de implementa�
 4. **Em uso** significa implementação em provedor atual. Os testes citados demonstram o comportamento implementado; evidência online do pacote correspondente fica exclusivamente em `providers.md`.
 5. **Bloco disponível** significa implementação e teste isolado sem consumidor atual. **Sem uso** significa método implementado por um provedor removido para [provedores rejeitados](../rejected-providers.md); o código fica no commit citado na seção do método. **Hipótese** significa caminho ainda sem implementação local. Não apresente uma hipótese como método comprovado.
 6. Os caminhos HTTP abaixo pertencem às fontes citadas. Trocar o domínio não basta: confirme método, parâmetros, esquema, identidade e mídia na nova fonte. Não use o histórico anterior ao reset como requisito ou evidência de teste.
-7. Antes de implementar comportamento novo, abra a proposta OpenSpec. Registre no `design.md` as descobertas específicas, alternativas, impedimentos e validação; mantenha aqui apenas o método reaproveitável.
+7. Antes de implementar comportamento novo, abra a proposta OpenSpec. Registre no `design.md` as descobertas específicas, alternativas, impedimentos e validação; mantenha aqui apenas o método reaproveitável. A investigação de uma fonte nova, sem change anterior, que termina em rejeição não precisa de proposta: registre a evidência direto no campo `Evidência e referência` de [provedores rejeitados](../rejected-providers.md).
 
 ## 2. Roteiro de investigação
 
@@ -610,7 +610,7 @@ Mapa de metodologias para estudar uma fonte e escolher um caminho de implementa�
 6. **Fixtures e testes.** Guarde respostas reais sanitizadas em `test/fixtures/<fonte>/`. Cubra filme, episódio, pacote e ausência quando aplicáveis, além de respostas inválidas, identidade conflitante e falha isolada. Testes Node e de blocos continuam sem internet.
 7. **Validação.** Após alterar código, manifest, build ou testes, execute `npm run lint`, `npm test` e `node build.js <id>`. Depois do build, execute `npm run test:online -- --provider <id>` com rede real e chave TMDB somente do ambiente quando necessária. Registre rodada e status em `providers.md`; aprovação offline não autoriza publicação.
 8. **Conclusão.** Sincronize documentação e artefatos; arquive a mudança somente com testes previstos passando ou exclusões declaradas. A rodada Node online verifica resolução e contrato, não reprodução no QuickJS ou download P2P.
-9. **Rejeição ou remoção.** Quando a investigação concluir que a fonte é inviável ou quando um provedor publicado for removido em definitivo, registre-o em [provedores rejeitados](../rejected-providers.md) seguindo o padrão de `AGENTS.md` (data `AAAA-MM-DD`, uma das cinco categorias fechadas, domínios investigados, motivo, evidência e critério de reavaliação), sem manter código morto ou segredos.
+9. **Rejeição ou remoção.** Quando a investigação concluir que a fonte é inviável ou quando um provedor publicado for removido em definitivo, registre-o em [provedores rejeitados](../rejected-providers.md) seguindo o padrão de `AGENTS.md` (data `AAAA-MM-DD`, uma das cinco categorias fechadas, domínios investigados, motivo, evidência e critério de reavaliação), sem manter código morto ou segredos. Provedor inviável nunca fica desativado no manifest; na remoção, a evidência cita `Removido após o commit` com o hash do último commit que contém o código, e os métodos dele ficam neste guia como **Sem uso**.
 
 ## 6. Como manter o mapa
 

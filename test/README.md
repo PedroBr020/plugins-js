@@ -32,7 +32,7 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 
 ## Resumo em providers.md
 
-1. A tabela de `providers.md` resume o status atual e a data da última verificação. Os indicadores são `🟢` para `Estável`, `🔵` para `Parcial`, `🔴` para `Instável`, `🟠` para `Não verificado` e `⚫` para `Desativado`. A coluna de data mostra apenas `AAAA-MM-DD`.
+1. A tabela de `providers.md` resume o status atual e a data da última verificação. Os indicadores são `🟢` para `Estável`, `🔵` para `Parcial`, `🔴` para `Instável`, `🟠` para `Não verificado`. Não há status de provedor desativado: o provedor inviável sai do manifest e entra em `rejected-providers.md`. A coluna de data mostra apenas `AAAA-MM-DD`.
 2. As colunas `movie` e `tv` resumem os títulos resolvidos por tipo. As colunas de nicho resumem os casos que têm a tag correspondente nos dois tipos. Os significados de ✅, ❌ e `—` estão nas [regras de registro](../docs/tests.md#8-resumo-e-registro).
 3. `--record` substitui o resumo anterior na linha do provedor, inclusive após uma tentativa inconclusiva. O relatório local guarda os detalhes da execução. Sem a opção, nenhum arquivo versionado é alterado.
 4. Ao alterar o pacote, o perfil ou os catálogos, rode novamente a verificação ou deixe o provedor ativo como `Não verificado` com os resultados anteriores limpos. O teste `test/providers-catalog.test.js` confere a tabela contra o manifest.

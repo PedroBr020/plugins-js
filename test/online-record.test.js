@@ -13,7 +13,7 @@ const DOC = `# Provedores
 `;
 const DATE = '2026-11-12T10:00:00.000Z';
 const REFERENCE = 'prism/all/all/all';
-const provider = { id: 'betor', supportedTypes: ['movie', 'tv'], enabled: true };
+const provider = { id: 'betor', supportedTypes: ['movie', 'tv'] };
 let recordRun;
 let aggregateProvider;
 let OUTCOMES;
@@ -91,11 +91,11 @@ test('nova rodada substitui os resultados, inclusive os negativos e inconclusivo
   assert.match(read(), /\| `betor` \| ❌ 0\/5 \| 0\/5 inconclusivo \| — \| ❌ 0\/1 \| 0\/1 inconclusivo \| — \| P2P \| 🟠 Não verificado \| 2026-11-13 \|/u);
 });
 
-test('tipo fora do escopo recebe ❌ e provedor desativado mantém o status', (t) => {
+test('tipo fora do escopo recebe ❌', (t) => {
   const { rootDir, read } = setup(t);
-  const disabled = { ...provider, supportedTypes: ['tv'], enabled: false };
-  recordRun({ rootDir, report: reportOf([], { provider: disabled }) });
-  assert.match(read(), /\| `betor` \| ❌ \| — \| — \| — \| — \| — \| P2P \| ⚫ Desativado \| 2026-11-12 \|/u);
+  const tvOnly = { ...provider, supportedTypes: ['tv'] };
+  recordRun({ rootDir, report: reportOf([], { provider: tvOnly }) });
+  assert.match(read(), /\| `betor` \| ❌ \| — \| — \| — \| — \| — \| P2P \| 🟠 Não verificado \| 2026-11-12 \|/u);
 });
 
 test('combinação filtrada e provedor ausente não alteram a tabela', (t) => {

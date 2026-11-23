@@ -11,7 +11,7 @@ const TEMP_DOC = `# Provedores
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | \`betor\` | ✅ 1/5 | ❌ 0/5 | ✅ 1/3 | — | — | — | P2P | 🔵 Parcial | 2026-11-12 |
 `;
-const betor = { id: 'betor', supportedTypes: ['movie', 'tv'], enabled: true };
+const betor = { id: 'betor', supportedTypes: ['movie', 'tv'] };
 let validateProvidersDocument;
 
 test.before(async () => {
@@ -46,10 +46,11 @@ test('aceita última data conhecida com evidência limpa e sem nova rodada', () 
   assert.doesNotThrow(() => validate(pending.replace('2026-11-12', '—')));
 });
 
-test('provedor desativado pode manter os resultados anteriores', () => {
-  const disabled = { ...betor, enabled: false };
-  assert.throws(() => validate(TEMP_DOC, disabled), /esperado "⚫ Desativado"/);
-  assert.doesNotThrow(() => validate(TEMP_DOC.replace('🔵 Parcial', '⚫ Desativado'), disabled));
+test('status Desativado na tabela é rejeitado', () => {
+  assert.throws(
+    () => validate(TEMP_DOC.replace('🔵 Parcial', '⚫ Desativado')),
+    /status de "betor" na tabela é "⚫ Desativado", esperado "🔵 Parcial"/,
+  );
 });
 
 test('rejeita seção extra, URL de stream, credencial e hash', () => {

@@ -52,7 +52,6 @@ export function buildReport({
       id: provider.id,
       name: provider.name,
       version: provider.version,
-      enabled: provider.enabled !== false,
       supportedTypes: provider.supportedTypes.slice(),
       packageHash: identity.packageHash,
     },

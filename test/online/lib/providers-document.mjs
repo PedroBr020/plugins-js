@@ -15,7 +15,6 @@ const STATUS_EMOJI = {
   [STATUSES.PARTIAL]: '🔵',
   [STATUSES.UNSTABLE]: '🔴',
   [STATUSES.UNVERIFIED]: '🟠',
-  [STATUSES.DISABLED]: '⚫',
 };
 const FORBIDDEN = /\b(?:https?:\/\/|magnet:\?)|(?:api[_-]?key|token|secret|password|authorization|cookie|signature|sig|expires)=|\b[a-f0-9]{64}\b/i;
 
@@ -112,7 +111,7 @@ export function validateProvidersDocument({ markdown, manifest }) {
       }
     }
 
-    const expected = renderStatus(statusForTypes(scraper.enabled, states));
+    const expected = renderStatus(statusForTypes(states));
     if (row.statusDisplay !== expected) {
       throw new Error(`status de "${scraper.id}" na tabela é "${row.statusDisplay}", esperado "${expected}"`);
     }
