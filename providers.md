@@ -3,16 +3,16 @@
 | Provedor | movie | tv | anime | dorama | novela | donghua | Tipo | Status | Última verificação |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `megaembed` | ✅ 3/5 | ✅ 5/5 | ✅ 1/1 | ✅ 1/1 | — | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-20 |
-| `dooplay` | ✅ 3/5 | ✅ 2/5 | ❌ 0/1 | ✅ 2/3 | — | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-20 |
+| `dooplay` | ✅ 4/5 | ✅ 2/5 | ✅ 1/2 | ✅ 1/2 | — | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-23 |
 | `filmestorrent` | ✅ 4/5 | ✅ 4/5 | ✅ 1/1 | ✅ 1/2 | ❌ 0/1 | — | P2P | 🟢 Estável | 2026-11-20 |
 | `limefilmes` | ✅ 1/5 | ✅ 4/5 | — | — | ❌ 0/1 | ❌ 0/1 | P2P | 🟢 Estável | 2026-11-20 |
 | `baixarapido` | ✅ 4/5 | ✅ 2/5 | ✅ 1/1 | ✅ 1/1 | ❌ 0/1 | ❌ 0/3 | P2P | 🟢 Estável | 2026-11-20 |
-| `fireplayer` | ✅ 3/5 | ✅ 4/5 | — | ✅ 1/2 | — | ✅ 1/2 | HTTP | 🟢 Estável | 2026-11-20 |
+| `fireplayer` | ✅ 2/5 | ✅ 3/5 | ✅ 2/2 | ❌ 0/2 | — | ❌ 0/3 | HTTP | 🟢 Estável | 2026-11-23 |
 | `baixarfilmestorrent123` | ❌ 0/5 | ❌ 0/5 | ❌ 0/1 | — | ❌ 0/1 | — | P2P | 🔴 Instável | 2026-11-20 |
 | `redeflix` | ❌ 0/5 | ❌ 0/5 | — | ❌ 0/1 | ❌ 0/1 | — | HTTP | ⚫ Desativado | 2026-11-20 |
 | `pobreflix-nixplay` | ✅ 5/5 | ✅ 4/5 | ✅ 1/1 | ✅ 2/2 | ✅ 1/1 | — | HTTP | 🟢 Estável | 2026-11-20 |
-| `pobreflixtv` | ✅ 5/5 | ✅ 3/5 | — | ✅ 1/2 | — | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-20 |
-| `fshd` | ❌ | ✅ 3/5 | — | — | ❌ 0/1 | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-20 |
+| `pobreflixtv` | ✅ 5/5 | ✅ 3/5 | ✅ 1/1 | ✅ 1/1 | ❌ 0/1 | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-23 |
+| `fshd` | ❌ | ✅ 1/5 | ❌ 0/1 | ❌ 0/1 | ❌ 0/2 | — | HTTP | 🟢 Estável | 2026-11-23 |
 | `betor` | ✅ 3/5 | ✅ 1/5 | — | ✅ 3/3 | ❌ 0/2 | — | P2P | 🟢 Estável | 2026-11-20 |
 | `starckfilmes` | ✅ 3/5 | ✅ 1/5 | ✅ 1/2 | ✅ 1/4 | — | ❌ 0/2 | P2P | 🟢 Estável | 2026-11-20 |
 | `therarbg` | ❌ 0/5 | ❌ 0/5 | ❌ 0/2 | ❌ 0/1 | ❌ 0/1 | ❌ 0/3 | P2P | 🔴 Instável | 2026-11-20 |

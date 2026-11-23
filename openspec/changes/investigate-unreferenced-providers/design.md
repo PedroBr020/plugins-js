@@ -53,13 +53,14 @@
 4. **EmbedMovies** — 2026-11-23, pacote `prism/all/all/all`, semente `20261123`, `movie 5/5` e `tv 3/5` concluídos, status `🟢 Estável`; caso de referência `@healthCheck movie 550`, resolvido na rodada. O `myembed.biz` exige `Sec-Fetch-Dest: iframe`; o `playerflix.ink` exige `Referer` do player; a opção WatchPlay entregou o HLS. Nenhuma URL assinada, credencial ou token registrados.
 5. **RedeFlix** — desativado em 2026-11-23: `/filme` e `/serie` respondem com Cloudflare Turnstile, `.bar` cai na home e `.store` é aviso de migração. A documentação pública em `/documentacao` confirma que esses dois caminhos são os endpoints de player; as listas `list-movie-ids.txt`, `list-tv-ids.txt`, `list-anime-ids.txt` e `list-dorama-ids.txt` trazem apenas IDs e o template de embed, sem mídia, e a API NixPlay documentada exige usuário e senha. Sem tag, sem rodada online e sem automação do desafio.
 6. **Donghuanosekai** — desativado em 2026-11-23: HTTP 522 persistente em `/`, `/?s=douluo` e `www`. Sem tag e sem rodada online; pode voltar se a origem responder de novo.
+7. **Pacotes afetados pelo bloco `fireplayer`** — 2026-11-23, semente `20261123`, todos `🟢 Estável`: `dooplay` `movie 4/5` e `tv 2/5`, `fireplayer` `movie 2/5` e `tv 3/5`, `fshd` `tv 1/5`, `pobreflixtv` `movie 5/5` e `tv 3/5`. As linhas foram registradas em `providers.md`.
 
 ## Cobertura de referência
 
 1. O manifest tem 56 provedores: 54 ativos e 2 desativados (`redeflix` e `donghuanosekai`).
 2. Todo provedor ativo tem uma única tag `@healthCheck` válida; a conferência é automatizada por `test/provider-health-coverage.test.js`.
 3. Recuperados nesta change: `kairou`, `animezey`, `noveflix` e `embedmovies`. Desativados: `redeflix` e `donghuanosekai`. Nenhum provedor novo em `rejected-providers.md`.
-4. A rodada completa foi registrada para os quatro recuperados; `providers.md` reflete os status.
+4. A rodada completa foi registrada para os quatro recuperados e para os quatro pacotes afetados pelo bloco `fireplayer`; `providers.md` reflete os status.
 
 ## Migration Plan
 
