@@ -354,5 +354,5 @@ test('manifest e perfil dorama registram o SeuDorama', () => {
 
   const profiles = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'online', 'profiles.json'), 'utf8'));
   assert.deepEqual(profiles.providers.seudorama, { exclusiveTag: 'dorama' });
-  assert.equal(profiles.curatedAt, '2026-11-14');
+  assert.equal(profiles.curatedAt, '2026-11-23');
 });

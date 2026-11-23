@@ -1,19 +1,17 @@
 /**
  * Lógica de extração do provedor Baixar Filmes Via-Torrent.
  *
- * Localiza o título na busca do feed do Blogger (alt=json, max-results=20), confirma pelo IMDb
- * do post ou pelo título (com findBestMatch) e ano, extrai magnets hexadecimais de 40 caracteres
- * do HTML do post via Cheerio do app, e resolve filmes como magnet e episódios em pacote de
- * temporada como torrent://<hash>/<índice>.
+ * Localiza o filme na busca do feed do Blogger (alt=json, max-results=20), confirma pelo IMDb
+ * do post ou pelo título (com findBestMatch) e ano, e extrai magnets hexadecimais de 40 caracteres
+ * do HTML do post via Cheerio do app. Posts de temporada e de série são recusados.
  */
 
 import { FORMATTER } from '../_blocks/custom-formatter/index.mjs';
 import { fetchJson } from '../_blocks/http/index.mjs';
 import { discoverQuality } from '../_blocks/quality-discovery/index.mjs';
 import { languageFromTexts } from '../_blocks/language-discovery/index.mjs';
-import { buildStream, buildTorrentFileUrl } from '../_blocks/stream-build/index.mjs';
+import { buildStream } from '../_blocks/stream-build/index.mjs';
 import { findBestMatch } from '../_blocks/title-match/index.mjs';
-import { fetchTorrentFiles, findEpisodeFile } from '../_blocks/torrent-files/index.mjs';
 
 const SOURCE_URL = 'https://baixarfilmestorrent123.blogspot.com';
 
@@ -23,14 +21,13 @@ const SOURCE_URL = 'https://baixarfilmestorrent123.blogspot.com';
  */
 
 /**
- * Localiza o título no blog e extrai os streams correspondentes.
+ * Localiza o filme no blog e extrai os streams correspondentes.
  * @param {MediaInfo} media - Metadados do TMDB.
- * @param {{ mediaType: 'movie'|'tv', season: number|null, episode: number|null }} request - Pedido validado.
- * @param {string} providerName - Nome do provedor para o rótulo dos streams.
+ * @param {string} providerName - Nome do provedor para o rótulo do aviso de opção descartada.
  * @returns {Promise<Stream[]>} Streams encontrados (ainda não ordenados); vazio se ausente.
  */
-export async function extractStreams(media, request, providerName) {
-  const matchingEntry = await findMatchingPost(media, request);
+export async function extractStreams(media, providerName) {
+  const matchingEntry = await findMatchingPost(media);
   if (!matchingEntry) return [];
 
   const html = String(matchingEntry.content?.$t || '');
@@ -43,20 +40,16 @@ export async function extractStreams(media, request, providerName) {
   const postVideoQuality = extractPostVideoQuality(html);
   const postAudio = extractPostAudio(html);
 
-  // Settle isolated options
-  const results = await Promise.all(
-    options.map((option) =>
-      resolveOption(option, media, request, providerName, postVideoQuality, postAudio)
-        .then((stream) => ({ stream }))
-        .catch((error) => ({ failure: `${option.hash.slice(0, 8)}: ${error.message}` }))
-    )
-  );
-
   const streams = [];
   const failures = [];
-  for (const result of results) {
-    if (result.failure) failures.push(result.failure);
-    if (result.stream) streams.push(result.stream);
+  for (const option of options) {
+    try {
+      streams.push(resolveOption(option, media, postVideoQuality, postAudio));
+    } catch (error) {
+      const failure = `${option.hash.slice(0, 8)}: ${error.message}`;
+      failures.push(failure);
+      console.warn(`[${providerName}] Opção ${failure} descartada`);
+    }
   }
 
   if (!streams.length && failures.length) {
@@ -69,17 +62,16 @@ export async function extractStreams(media, request, providerName) {
 /**
  * Busca no feed pelas variações de título até encontrar um post aceito.
  * @param {MediaInfo} media
- * @param {{ mediaType: 'movie'|'tv', season: number|null, episode: number|null }} request
  * @returns {Promise<object|null>}
  */
-async function findMatchingPost(media, request) {
+async function findMatchingPost(media) {
   const candidateTitles = [media.title, media.originalTitle, ...(media.alternativeTitles || [])];
   const queries = [...new Set(candidateTitles.map((t) => String(t || '').trim()).filter(Boolean))];
 
   for (const query of queries) {
     const entries = await searchFeed(query);
     for (const entry of entries) {
-      if (matchesEntry(entry, media, request)) {
+      if (matchesEntry(entry, media)) {
         return entry;
       }
     }
@@ -105,27 +97,19 @@ async function searchFeed(query) {
 }
 
 /**
- * Verifica se um post corresponde ao pedido e ao título do TMDB.
+ * Verifica se um post corresponde ao filme do TMDB.
  * @param {object} entry
  * @param {MediaInfo} media
- * @param {{ mediaType: 'movie'|'tv', season: number|null, episode: number|null }} request
  * @returns {boolean}
  */
-function matchesEntry(entry, media, request) {
+function matchesEntry(entry, media) {
   const rawTitle = String(entry.title?.$t || '').trim();
   const html = String(entry.content?.$t || '');
   const categories = Array.isArray(entry.category) ? entry.category.map((c) => String(c.term || '')) : [];
 
   const hasSeriesTag = categories.some((term) => /s[ée]rie/i.test(term));
   const seasonInTitle = extractSeasonNumber(rawTitle);
-  const isSeries = hasSeriesTag || seasonInTitle !== null;
-
-  if (request.mediaType === 'movie') {
-    if (isSeries) return false;
-  } else {
-    // Série exige a temporada pedida no título
-    if (seasonInTitle === null || seasonInTitle !== request.season) return false;
-  }
+  if (hasSeriesTag || seasonInTitle !== null) return false;
 
   // 1. Confirmação por IMDb do post
   const imdbMatch = /imdb\.com\/(?:pt\/)?title\/(tt\d+)/i.exec(html);
@@ -139,8 +123,7 @@ function matchesEntry(entry, media, request) {
   // 2. Sem IMDb no post: findBestMatch no título limpo e no Título original
   const cleanedTitle = cleanTitle(rawTitle);
   const originalTitle = extractOriginalTitle(html);
-  // Filme usa o ano da ficha; série não leva ano de estreia
-  const postYear = request.mediaType === 'movie' ? extractYear(html) : null;
+  const postYear = extractYear(html);
 
   const candidateList = [];
   if (cleanedTitle) {
@@ -152,9 +135,7 @@ function matchesEntry(entry, media, request) {
 
   if (!candidateList.length) return false;
 
-  const match = findBestMatch(candidateList, media, {
-    yearTolerance: request.mediaType === 'movie' ? 1 : 0,
-  });
+  const match = findBestMatch(candidateList, media, { yearTolerance: 1 });
   return match !== null;
 }
 
@@ -369,34 +350,14 @@ function resolveLanguage(option, postAudio) {
 }
 
 /**
- * Verifica se um magnet é de episódio avulso.
- * @param {object} option
- * @param {{ season: number, episode: number }} request
- * @returns {{ matches: boolean, episode?: number }|null}
- */
-function checkSingleEpisode(option, request) {
-  const combined = `${option.text} ${option.dn || ''}`;
-  const epMatch = /(?:s0*(\d+)e0*(\d+)|t0*(\d+)e0*(\d+)|(\d+)x0*(\d+)|epis[óo]dio\s*0*(\d+))/i.exec(combined);
-  if (!epMatch) return null;
-  const epNum = Number(epMatch[2] || epMatch[4] || epMatch[6] || epMatch[7]);
-  const sNum = epMatch[1] || epMatch[3] || epMatch[5] ? Number(epMatch[1] || epMatch[3] || epMatch[5]) : null;
-  if (sNum !== null && sNum !== request.season) {
-    return { matches: false };
-  }
-  return { matches: epNum === request.episode, episode: epNum };
-}
-
-/**
- * Resolve uma opção de stream isolada (filme, episódio avulso ou pacote de temporada).
+ * Resolve uma opção de magnet do filme.
  * @param {object} option
  * @param {MediaInfo} media
- * @param {{ mediaType: 'movie'|'tv', season: number|null, episode: number|null }} request
- * @param {string} providerName
  * @param {string|null} postVideoQuality
  * @param {string|null} postAudio
- * @returns {Promise<Stream|null>}
+ * @returns {Stream}
  */
-async function resolveOption(option, media, request, providerName, postVideoQuality, postAudio) {
+function resolveOption(option, media, postVideoQuality, postAudio) {
   const quality = resolveQuality(option, postVideoQuality);
   const language = resolveLanguage(option, postAudio);
 
@@ -408,78 +369,14 @@ async function resolveOption(option, media, request, providerName, postVideoQual
   if (media.year !== null && media.year !== undefined) {
     format.year = media.year;
   }
-  if (request.mediaType === 'tv') {
-    if (request.season) format.season = request.season;
-    if (request.episode) format.episode = request.episode;
-  }
-
-  if (request.mediaType === 'movie') {
-    if (option.dn) format.filename = option.dn;
-    return buildStream({
-      url: option.url,
-      quality,
-      language: language || undefined,
-      size: option.size || undefined,
-      type: 'magnet',
-      format,
-    });
-  }
-
-  // request.mediaType === 'tv'
-  const singleEp = checkSingleEpisode(option, request);
-  if (singleEp) {
-    if (!singleEp.matches) {
-      console.log(`[${providerName}] Opção ${option.hash.slice(0, 8)} descartada por triagem: não é o episódio pedido`);
-      return null;
-    }
-    // Episódio avulso: sai como magnet sem consultar a lista de arquivos
-    if (option.dn) format.filename = option.dn;
-    return buildStream({
-      url: option.url,
-      quality,
-      language: language || undefined,
-      size: option.size || undefined,
-      type: 'magnet',
-      format,
-    });
-  }
-
-  // Pacote de temporada: lê arquivos pelo cache itorrents.org
-  let files;
-  try {
-    files = await fetchTorrentFiles(option.hash);
-  } catch (error) {
-    console.warn(`[${providerName}] Opção pacote ${option.hash.slice(0, 8)} descartada: ${error.message}`);
-    return null;
-  }
-
-  const fileIndex = findEpisodeFile(files, {
-    season: request.season,
-    episode: request.episode,
-    seasonPack: true,
-  });
-
-  if (fileIndex === null) {
-    console.log(`[${providerName}] Opção pacote ${option.hash.slice(0, 8)} descartada por triagem: arquivo do episódio ${request.season}x${request.episode} não identificado`);
-    return null;
-  }
-
-  const file = files.find((f) => f.index === fileIndex);
-  if (!file) {
-    throw new Error(`índice ${fileIndex} ausente na lista do torrent ${option.hash}`);
-  }
-
-  const packSize = Number.isInteger(file.size) && file.size >= 0 ? formatBytes(file.size) : option.size;
-  format.filename = file.path;
-  if (option.dn) format.folderName = option.dn;
-  if (option.size) format.folderSize = option.size;
+  if (option.dn) format.filename = option.dn;
 
   return buildStream({
-    url: buildTorrentFileUrl(option.hash, file.index),
+    url: option.url,
     quality,
     language: language || undefined,
-    size: packSize || undefined,
-    type: 'torrent',
+    size: option.size || undefined,
+    type: 'magnet',
     format,
   });
 }

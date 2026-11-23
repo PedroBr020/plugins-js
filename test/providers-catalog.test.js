@@ -7,9 +7,9 @@ const ROOT = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'));
 const TEMP_DOC = `# Provedores
 
-| Provedor | movie | tv | anime | dorama | novela | donghua | Tipo | Status | Última verificação |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| \`betor\` | ✅ 1/5 | ❌ 0/5 | ✅ 1/3 | — | — | — | P2P | 🔵 Parcial | 2026-11-12 |
+| Provedor | movie | tv | anime | dorama | novela | donghua | anos-2mil | Tipo | Status | Última verificação |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| \`betor\` | ✅ 1/5 | ❌ 0/5 | ✅ 1/3 | — | — | — | — | P2P | 🔵 Parcial | 2026-11-12 |
 `;
 const betor = { id: 'betor', supportedTypes: ['movie', 'tv'] };
 let validateProvidersDocument;
@@ -34,6 +34,8 @@ test('concilia amostra, resultado, tipos suportados, status e data', () => {
   assert.throws(() => validate(TEMP_DOC.replace('✅ 1/5', '✅ 1/3')), /amostra inválida.*movie/);
   assert.throws(() => validate(TEMP_DOC.replace('✅ 1/5', '✅ 0/5')), /resultado de catálogo inválido/);
   assert.throws(() => validate(TEMP_DOC.replace('✅ 1/3', '✅ 2/3')), /resultado de anime excede a amostra/);
+  assert.doesNotThrow(() => validate(TEMP_DOC.replace('| — | P2P |', '| ✅ 1/1 | P2P |')));
+  assert.throws(() => validate(TEMP_DOC.replace('| — | P2P |', '| ✅ 2/2 | P2P |')), /anos-2mil excede a amostra/);
   assert.throws(() => validate(TEMP_DOC.replace('2026-11-12', '—')), /última verificação.*sem data/);
   assert.throws(() => validate(TEMP_DOC, { ...betor, supportedTypes: ['tv'] }), /não suporta movie/);
 });

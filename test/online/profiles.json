@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-11-19.1",
-  "curatedAt": "2026-11-14",
+  "revision": "2026-11-23.1",
+  "curatedAt": "2026-11-23",
   "providers": {
     "animefire": {
       "exclusiveTag": "anime"
@@ -27,6 +27,7 @@
     "otakulogia": { "exclusiveTag": "anime" },
     "anizero": { "exclusiveTag": "anime" },
     "superanimes": { "exclusiveTag": "anime" },
-    "topanimes": { "exclusiveTag": "anime" }
+    "topanimes": { "exclusiveTag": "anime" },
+    "baixarfilmestorrent123": { "exclusiveTag": "anos-2mil" }
   }
 }

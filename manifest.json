@@ -126,12 +126,11 @@
     {
       "id": "baixarfilmestorrent123",
       "name": "Baixar Filmes Via-Torrent",
-      "description": "Filmes e séries do blog Baixar Filmes Via-Torrent em magnet, dublados ou legendados; episódio em pacote de temporada aponta para o arquivo do episódio.",
-      "version": "1.3.0",
+      "description": "Filmes do blog Baixar Filmes Via-Torrent em magnet, dublados ou legendados.",
+      "version": "1.4.0",
       "author": "nathanael540",
       "supportedTypes": [
-        "movie",
-        "tv"
+        "movie"
       ],
       "filename": "providers/baixarfilmestorrent123.js",
       "enabled": true,

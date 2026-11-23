@@ -27,7 +27,7 @@
     { "tmdbId": "293660", "title": "Deadpool", "year": 2016, "tags": [] },
     { "tmdbId": "76341", "title": "Mad Max: Estrada da Fúria", "year": 2015, "tags": [] },
     { "tmdbId": "135397", "title": "Jurassic World: O Mundo dos Dinossauros", "year": 2015, "tags": [] },
-    { "tmdbId": "150540", "title": "Divertida Mente", "year": 2015, "tags": [] },
+    { "tmdbId": "150540", "title": "Divertida Mente", "year": 2015, "tags": ["anos-2mil"] },
     { "tmdbId": "118340", "title": "Guardiões da Galáxia", "year": 2014, "tags": [] },
     { "tmdbId": "68718", "title": "Django Livre", "year": 2012, "tags": [] },
     { "tmdbId": "24428", "title": "Os Vingadores", "year": 2012, "tags": [] },
@@ -58,6 +58,15 @@
     { "tmdbId": "613200", "title": "The King's Avatar: Pela Glória", "year": 2019, "tags": ["donghua"] },
     { "tmdbId": "933379", "title": "A Song of Sword as Pillow: Practice Travel", "year": 2022, "tags": ["donghua"] },
     { "tmdbId": "635389", "title": "Jiang Ziya", "year": 2020, "tags": ["donghua"] },
-    { "tmdbId": "1398725", "title": "Swallowed Star The Movie: Xueluo Continent", "year": 2024, "tags": ["donghua"] }
+    { "tmdbId": "1398725", "title": "Swallowed Star The Movie: Xueluo Continent", "year": 2024, "tags": ["donghua"] },
+    { "tmdbId": "312221", "title": "Creed: Nascido para Lutar", "year": 2015, "tags": ["anos-2mil"] },
+    { "tmdbId": "306819", "title": "A Garota Dinamarquesa", "year": 2015, "tags": ["anos-2mil"] },
+    { "tmdbId": "68726", "title": "Círculo de Fogo", "year": 2013, "tags": ["anos-2mil"] },
+    { "tmdbId": "286217", "title": "Perdido em Marte", "year": 2015, "tags": ["anos-2mil"] },
+    { "tmdbId": "283445", "title": "A Entidade 2", "year": 2015, "tags": ["anos-2mil"] },
+    { "tmdbId": "290751", "title": "Olhos da Justiça", "year": 2015, "tags": ["anos-2mil"] },
+    { "tmdbId": "361263", "title": "Jesse Stone: Perdido no Paraíso", "year": 2015, "tags": ["anos-2mil"] },
+    { "tmdbId": "319924", "title": "Russell, O Cãopeão", "year": 2015, "tags": ["anos-2mil"] },
+    { "tmdbId": "339853", "title": "A Hora e a Vez de Augusto Matraga", "year": 2011, "tags": ["anos-2mil"] }
   ]
 }

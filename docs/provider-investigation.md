@@ -47,9 +47,9 @@ Mapa de metodologias para estudar uma fonte e escolher um caminho de implementa�
 
 1. **Situação: Em uso.** O feed fornece posts sem raspar a busca HTML.
 2. **Investigar.** Procure domínio Blogspot e links de feed. O exemplo local usa `/feeds/posts/default?alt=json&max-results=20&q=<consulta>`. Confirme feed habilitado, conteúdo completo ou resumido e paginação necessária.
-3. **Exemplo.** Baixar Filmes Via-Torrent lê `feed.entry`, `title.$t`, `content.$t`, categorias e `openSearch$totalResults.$t`. Confirma IMDb no HTML; sem ele, compara títulos e ano do filme. Para série, exige a temporada pedida.
-4. **Referências.** [Extrator Blogger](../src/baixarfilmestorrent123/extractor.js) e [testes](../test/baixarfilmestorrent123.test.js); blocos `tmdb-info`, `title-match` e de torrent conforme o caso.
-5. **Limites.** `max-results=20` é o recorte atual, não cobertura integral. Blogspot sozinho não comprova feed JSON utilizável ou magnets públicos.
+3. **Exemplo.** Baixar Filmes Via-Torrent lê `feed.entry`, `title.$t`, `content.$t`, categorias e `openSearch$totalResults.$t`. Confirma IMDb no HTML; sem ele, compara títulos e ano do filme. Posts de temporada e de série são recusados.
+4. **Referências.** [Extrator Blogger](../src/baixarfilmestorrent123/extractor.js) e [testes](../test/baixarfilmestorrent123.test.js); blocos `tmdb-info`, `title-match`, `quality-discovery` e `language-discovery`.
+5. **Limites.** `max-results=20` é o recorte atual, não cobertura integral. Blogspot sozinho não comprova feed JSON utilizável ou magnets públicos. No exemplo, o blog parou de publicar em 2017; o perfil `anos-2mil` restringe a amostra a filmes de 2000 a 2015.
 
 ### 3.4. Raspagem HTML por seletores
 

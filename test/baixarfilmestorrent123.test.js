@@ -9,7 +9,6 @@ const { createTempDir } = require('./support/temp-dir');
 
 const HASH_720 = 'b592ff236336f8a6dfca189ca350511af94b4807';
 const HASH_1080 = '4a97a8df6253bb49c830071b33436c189380b5cf';
-const HASH_BIGBANG = '2ee33781f92afd6cf629b23dd2df1a44b7f76da3';
 
 const codes = {};
 let code;
@@ -32,40 +31,6 @@ function fixture(name) {
   return fs.readFileSync(path.join(__dirname, 'fixtures/baixarfilmestorrent123', name), 'utf8');
 }
 
-function encode(value) {
-  if (Number.isInteger(value)) return Buffer.from(`i${value}e`);
-  if (value instanceof Uint8Array) {
-    const bytes = Buffer.from(value);
-    return Buffer.concat([Buffer.from(`${bytes.length}:`), bytes]);
-  }
-  if (typeof value === 'string') return encode(Buffer.from(value));
-  if (Array.isArray(value)) return Buffer.concat([Buffer.from('l'), ...value.map(encode), Buffer.from('e')]);
-  const keys = Object.keys(value).sort();
-  return Buffer.concat([Buffer.from('d'), ...keys.flatMap((key) => [encode(key), encode(value[key])]), Buffer.from('e')]);
-}
-
-function torrent(paths, lengths) {
-  return encode({
-    announce: 'udp://tracker.example:80/announce',
-    info: {
-      name: 'pacote',
-      'piece length': 262144,
-      pieces: 'x',
-      files: paths.map((file, index) => ({ length: lengths[index], path: [file] })),
-    },
-  });
-}
-
-const BIGBANG_FILES = Array.from({ length: 23 }, (_, index) => {
-  if (index === 9) return '3 - A Sublimação Bárbara.mp4';
-  const ep = index >= 2 ? index + 2 : index + 1;
-  return `${ep} - Outro.mp4`;
-});
-const BIGBANG_TORRENT = torrent(
-  BIGBANG_FILES,
-  BIGBANG_FILES.map((_, i) => (i === 9 ? 211088973 : 200000000)),
-);
-
 class AppURL extends URL {
   get searchParams() {
     return new URLSearchParams(this.search);
@@ -85,19 +50,6 @@ function moviePayload(extra = {}) {
   };
 }
 
-function seriesPayload(extra = {}) {
-  return {
-    name: extra.name || 'Big Bang: A Teoria',
-    original_name: extra.original || extra.name || 'The Big Bang Theory',
-    first_air_date: `${extra.year || 2007}-09-24`,
-    external_ids: { imdb_id: extra.imdb === undefined ? 'tt0898266' : extra.imdb },
-    alternative_titles: { results: extra.alts || [] },
-    original_language: 'en',
-    genres: [],
-    origin_country: ['US'],
-  };
-}
-
 function runtime(route, bundle = code) {
   const calls = [];
   const logs = { log: [], warn: [], error: [] };
@@ -106,9 +58,6 @@ function runtime(route, bundle = code) {
     TMDB_API_KEY: 'chave-de-teste',
     URL: AppURL,
     URLSearchParams,
-    Uint8Array,
-    ArrayBuffer,
-    DataView,
     require: (name) => {
       assert.equal(name, 'cheerio-without-node-native');
       return { load };
@@ -124,20 +73,13 @@ function runtime(route, bundle = code) {
       if (result instanceof Error) throw result;
       const status = result.status || 200;
       const text = typeof result.body === 'string' ? result.body : JSON.stringify(result.body);
-      const response = {
+      return {
         ok: status >= 200 && status < 300,
         status,
         url: String(url),
         text: async () => text,
         json: async () => JSON.parse(text),
       };
-      if (result.bytes) {
-        response.arrayBuffer = async () => {
-          const bytes = result.bytes;
-          return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-        };
-      }
-      return response;
     },
   };
   vm.runInNewContext(bundle, context, { filename: 'baixarfilmestorrent123.js' });
@@ -148,23 +90,13 @@ function runtime(route, bundle = code) {
   };
 }
 
-function serve({ movie, series, byQuery = {}, torrents = {}, fail }) {
+function serve({ movie, byQuery = {} }) {
   return (url) => {
     if (url.hostname === 'api.themoviedb.org') {
       if (url.pathname.includes('/movie/')) return { body: movie };
-      if (url.pathname.includes('/tv/')) return { body: series };
       throw new Error(`TMDB inesperado: ${url.pathname}`);
     }
-    if (url.hostname === 'itorrents.org') {
-      const name = url.pathname.split('/').pop();
-      if (!torrents[name]) return { status: 404, body: 'ausente' };
-      return { bytes: torrents[name], body: '' };
-    }
     if (url.hostname === 'baixarfilmestorrent123.blogspot.com') {
-      if (fail) {
-        const failed = fail(url);
-        if (failed) return failed;
-      }
       const q = url.searchParams.get('q');
       if (Object.prototype.hasOwnProperty.call(byQuery, q)) {
         return { body: byQuery[q] };
@@ -176,22 +108,13 @@ function serve({ movie, series, byQuery = {}, torrents = {}, fail }) {
 }
 
 // 1.1 Validação de entrada
-test('1.1: tv sem temporada ou episódio inteiro positivo devolve [] e não chama fetch', async () => {
+test('1.1: tv devolve [] sem fetch e sem log', async () => {
   const app = runtime(() => { throw new Error('não deveria chamar fetch'); });
-  const cases = [
-    ['123', 'tv', null, 1],
-    ['123', 'tv', 1, null],
-    ['123', 'tv', 0, 1],
-    ['123', 'tv', 1, -1],
-    ['123', 'tv', 1.5, 1],
-  ];
-  for (const [id, type, s, e] of cases) {
-    const streams = await app.getStreams(id, type, s, e);
-    assert.deepEqual(streams, []);
-  }
+  const streams = await app.getStreams('1418', 'tv', 1, 1);
+  assert.deepEqual(streams, []);
   assert.equal(app.calls.length, 0);
-  assert.ok(app.logs.error.every((m) => m.startsWith('[Baixar Filmes Via-Torrent]')));
-  assert.equal(app.logs.error.length, cases.length);
+  assert.equal(app.logs.error.length, 0);
+  assert.equal(app.logs.warn.length, 0);
 });
 
 test('1.1: tmdbId inválido devolve [] e não chama fetch', async () => {
@@ -248,6 +171,43 @@ test('1.3: Nossos Amantes entra por tt4631532 mesmo com título original diferen
   assert.deepEqual(streams.map((s) => s.infoHash), [HASH_1080, HASH_720]);
 });
 
+test('1.3: sem IMDb no post, confirma pelo título e ano e recusa ano distante', async () => {
+  const feedWithYear = (year) => ({
+    feed: {
+      openSearch$totalResults: { $t: '1' },
+      entry: [{
+        title: { $t: 'Nossos Amantes' },
+        category: [],
+        content: {
+          $t: `<p>Ano de Lançamento: ${year}</p>
+               <p>Tamanho: 923 MB</p>
+               <p><a href="magnet:?xt=urn:btih:${HASH_720}&amp;dn=Nossos%20Amantes%202017%20(720p)">720p</a></p>`,
+        },
+      }],
+    },
+  });
+
+  const app = runtime(serve({
+    movie: moviePayload(),
+    byQuery: {
+      'Nossos Amantes': feedWithYear(2017),
+      'Nuestros amantes': feedWithYear(2017),
+    },
+  }));
+  const streams = await app.getStreams('108', 'movie', null, null);
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].quality, '720p');
+
+  const oldApp = runtime(serve({
+    movie: moviePayload(),
+    byQuery: {
+      'Nossos Amantes': feedWithYear(1990),
+      'Nuestros amantes': feedWithYear(1990),
+    },
+  }));
+  assert.deepEqual(await oldApp.getStreams('109', 'movie', null, null), []);
+});
+
 test('1.3: post de temporada não entra em movie', async () => {
   const app = runtime(serve({
     movie: moviePayload({ title: 'Big Bang', original: 'The Big Bang Theory', year: 2008, imdb: 'tt0898266' }),
@@ -260,46 +220,6 @@ test('1.3: post de temporada não entra em movie', async () => {
   // No feed de bigbang há: A Era do Gelo: O Big Bang (IMDb tt3416828 não bate, ano 2016 não bate),
   // e as temporadas 2 e 1 de Big Bang (são séries, logo não entram em movie).
   assert.deepEqual(streams, []);
-});
-
-test('1.3: a 2ª temporada de Big Bang entra pelo título original mesmo com ano 2008 no post', async () => {
-  const app = runtime(serve({
-    series: seriesPayload({ name: 'Big Bang: A Teoria', original: 'The Big Bang Theory', year: 2007 }),
-    byQuery: {
-      'Big Bang: A Teoria': JSON.parse(fixture('bigbang.json')),
-    },
-    torrents: {
-      [`${HASH_BIGBANG.toUpperCase()}.torrent`]: BIGBANG_TORRENT,
-    },
-  }));
-  const streams = await app.getStreams('1418', 'tv', 2, 3);
-  assert.equal(streams.length, 1);
-  assert.equal(streams[0].url, `torrent://${HASH_BIGBANG}/9`);
-  assert.equal(
-    streams[0].name,
-    'Baixar Filmes Via-Torrent 720p\n🗣️ Dublado (Não PT-BR?)\n🧲 P2P 📦 pacote 4,45 GB 👥 ?/?\n📁 3 - A Sublimação Bárbara.mp4',
-  );
-  assert.equal(
-    streams[0].title,
-    '🗣️ Dublado (Não PT-BR?)\n🧲 P2P 📦 201.31 MB / 4,45 GB 👥 ?/?\n📁 The Big Bang Theory …- The Pirate Filmes/3 - A Sublimação Bárbara.mp4',
-  );
-
-  const prismApp = runtime(serve({
-    series: seriesPayload({ name: 'Big Bang: A Teoria', original: 'The Big Bang Theory', year: 2007 }),
-    byQuery: {
-      'Big Bang: A Teoria': JSON.parse(fixture('bigbang.json')),
-    },
-    torrents: {
-      [`${HASH_BIGBANG.toUpperCase()}.torrent`]: BIGBANG_TORRENT,
-    },
-  }), codes.prism);
-  const prismStreams = await prismApp.getStreams('1418', 'tv', 2, 3);
-  assert.equal(prismStreams.length, 1);
-  assert.equal(prismStreams[0].name, '💿 HD 720p\n🎬 Big Bang: A Teoria (2007) T02E03\n🗣️ Dublado (Não PT-BR?)\n🧲 P2P 📦 pacote 4,45 GB 🌱 ?/?');
-  assert.equal(
-    prismStreams[0].title,
-    '🎬 Big Bang: A Teoria (2007) T02E03\n🗣️ Dublado (Não PT-BR?)\n🧲 P2P 📦 201.31 MB / 4,45 GB 🌱 ?/?\n🔍Baixar Filmes Via-Torrent',
-  );
 });
 
 // 2.1 e 2.2 Magnets, metadados e testes do filme
@@ -451,81 +371,4 @@ test('2.3: release sem qualidade no texto do botão, no dn e na ficha sai com qu
   assert.equal(prismUnknown.name, '❓ Desconhecida\n🎬 Nossos Amantes (2017)\n🗣️ Dublado (Não PT-BR?)\n🧲 P2P 🌱 ?/?');
 });
 
-// 3.1 Episódio avulso
-test('3.1: episódio avulso sai como magnet e não chama fetchTorrentFiles', async () => {
-  const singleEpFeed = {
-    version: '1.0',
-    encoding: 'UTF-8',
-    feed: {
-      xmlns: 'http://www.w3.org/2005/Atom',
-      openSearch$totalResults: { $t: '1' },
-      openSearch$startIndex: { $t: '1' },
-      openSearch$itemsPerPage: { $t: '20' },
-      entry: [{
-        title: { $t: 'Big Bang: A Teoria 2ª Temporada - Torrent' },
-        category: [{ term: 'Série' }],
-        content: {
-          $t: `<p>Título original: The Big Bang Theory</p>
-               <p>Idioma: Português</p>
-               <p><a href="magnet:?xt=urn:btih:3333333333333333333333333333333333333333&amp;dn=The.Big.Bang.Theory.S02E03.720p">The Big Bang Theory S02E03</a></p>`,
-        },
-      }],
-    },
-  };
 
-  const app = runtime(serve({
-    series: seriesPayload(),
-    byQuery: {
-      'Big Bang: A Teoria': singleEpFeed,
-    },
-  }));
-
-  const streams = await app.getStreams('1418', 'tv', 2, 3);
-  assert.equal(streams.length, 1);
-  assert.equal(streams[0].type, 'magnet');
-  assert.equal(streams[0].infoHash, '3333333333333333333333333333333333333333');
-  assert.ok(streams[0].url.startsWith('magnet:?xt=urn:btih:3333333333333333333333333333333333333333'));
-  // Garante que não chamou itorrents.org
-  const torrentCalls = app.calls.filter((c) => c.url.includes('itorrents.org'));
-  assert.equal(torrentCalls.length, 0);
-});
-
-// 3.2 Pacote de temporada
-test('3.2: pacote sem arquivo único do episódio descarta opção com console.log de triagem', async () => {
-  // .torrent sem o episódio 3
-  const OTHER_TORRENT = torrent(['1 - Pilot.mp4', '2 - Other.mp4'], [1000, 2000]);
-
-  const app = runtime(serve({
-    series: seriesPayload(),
-    byQuery: {
-      'Big Bang: A Teoria': JSON.parse(fixture('bigbang.json')),
-    },
-    torrents: {
-      [`${HASH_BIGBANG.toUpperCase()}.torrent`]: OTHER_TORRENT,
-    },
-  }));
-
-  const streams = await app.getStreams('1418', 'tv', 2, 3);
-  assert.deepEqual(streams, []);
-  assert.ok(app.logs.log.some((m) => m.includes('descartada por triagem: arquivo do episódio 2x3 não identificado')));
-  assert.equal(app.logs.warn.length, 0);
-  assert.equal(app.logs.error.length, 0);
-});
-
-test('3.2: falha do cache itorrents.org registra console.warn e descarta só essa opção', async () => {
-  const app = runtime(serve({
-    series: seriesPayload(),
-    byQuery: {
-      'Big Bang: A Teoria': JSON.parse(fixture('bigbang.json')),
-    },
-    torrents: {
-      // Deixa sem o torrent para responder 404
-    },
-  }));
-
-  const streams = await app.getStreams('1418', 'tv', 2, 3);
-  assert.deepEqual(streams, []);
-  assert.equal(app.logs.warn.length, 1);
-  assert.match(app.logs.warn[0], /^\[Baixar Filmes Via-Torrent\] Opção pacote 2ee33781 descartada: HTTP 404/);
-  assert.equal(app.logs.error.length, 0);
-});

@@ -84,6 +84,7 @@ test('catálogos reais são válidos, não truncam e mantêm pelo menos 20 títu
     anizero: { exclusiveTag: 'anime' },
     superanimes: { exclusiveTag: 'anime' },
     topanimes: { exclusiveTag: 'anime' },
+    baixarfilmestorrent123: { exclusiveTag: 'anos-2mil' },
   });
   assert.ok(catalogs.movie.titles.filter((title) => title.tags.includes('dorama')).length >= 5);
   assert.ok(catalogs.tv.titles.filter((title) => title.tags.includes('dorama')).length >= 5);
@@ -92,6 +93,8 @@ test('catálogos reais são válidos, não truncam e mantêm pelo menos 20 títu
   assert.ok(catalogs.tv.titles.filter((title) => title.tags.includes('novela')).length >= 5);
   assert.ok(catalogs.movie.titles.filter((title) => title.tags.includes('donghua')).length >= 5);
   assert.ok(catalogs.tv.titles.filter((title) => title.tags.includes('donghua')).length >= 5);
+  assert.ok(catalogs.movie.titles.filter((title) => title.tags.includes('anos-2mil')).length >= 5);
+  assert.ok(catalogs.tv.titles.filter((title) => title.tags.includes('anos-2mil')).length >= 5);
 });
 
 test('catálogo acima do mínimo é aceito sem truncamento', () => {
