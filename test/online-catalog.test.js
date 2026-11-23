@@ -83,7 +83,6 @@ test('catálogos reais são válidos, não truncam e mantêm pelo menos 20 títu
     otakulogia: { exclusiveTag: 'anime' },
     anizero: { exclusiveTag: 'anime' },
     superanimes: { exclusiveTag: 'anime' },
-    donghuanosekai: { exclusiveTag: 'donghua' },
     topanimes: { exclusiveTag: 'anime' },
   });
   assert.ok(catalogs.movie.titles.filter((title) => title.tags.includes('dorama')).length >= 5);

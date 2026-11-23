@@ -12,6 +12,7 @@ O repositório mantém provedores inviáveis no manifest com `enabled: false` e 
 - A verificação online deixa de classificar e registrar `Desativado`. A validação de `providers.md` e os testes do registro de rejeitados passam a cobrir a nova regra.
 - **BREAKING**: remoção dos provedores `redeflix` (Turnstile nas rotas de player) e `donghuanosekai` (origem em HTTP 522), hoje com `enabled: false`, e seu registro em `rejected-providers.md`. O bloco `redeflix-player` permanece, pois o NixPlay o usa.
 - A entrada existente do Raflix passa a usar a mesma referência de commit.
+- Os métodos de `docs/provider-investigation.md` não são removidos quando o provedor sai para os rejeitados: ficam como **Sem uso**, com a referência ao commit. A seção 3.44 (Donghua No Sekai) é a primeira nessa situação.
 - A investigação de fonte nova, sem change anterior, que termina em rejeição dispensa change OpenSpec: basta editar `rejected-providers.md` diretamente. A remoção de provedor publicado e a rejeição dentro de uma change aberta continuam passando por change.
 - `AGENTS.md`, `docs/tests.md`, `test/README.md` e `docs/provider-investigation.md` passam a refletir a regra.
 

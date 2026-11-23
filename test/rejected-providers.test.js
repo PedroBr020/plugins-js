@@ -389,6 +389,15 @@ test('RedeFlix removido por bloqueio anti-bot com referência de commit e crité
   assert.match(text, /\*\*Critério de reavaliação:\*\*.*sem desafio anti-bot.*sem conta e sem chave.*nova proposta OpenSpec/);
 });
 
+test('Donghua No Sekai removido por falta de mídia com referência de commit e critério', () => {
+  assert.equal(rowOf('donghuanosekai').category, 'Sem mídia utilizável');
+  const text = sectionText('Donghua No Sekai');
+  assert.match(text, /Removido após o commit `[0-9a-f]{7,40}`/);
+  assert.match(text, /HTTP 522/);
+  assert.match(text, /`donghuanosekai\.com`/);
+  assert.match(text, /\*\*Critério de reavaliação:\*\*.*origem voltar a responder.*players utilizáveis.*nova proposta OpenSpec.*commit citado/);
+});
+
 test('Raflix cita o último commit com o provedor e a change arquivada', () => {
   const text = sectionText('Raflix');
   assert.match(text, /Removido após o commit `30287515`/);

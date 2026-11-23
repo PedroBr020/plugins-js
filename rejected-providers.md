@@ -10,6 +10,7 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 | [VidSrc](#vidsrc) | `vidsrc` | Execução incompatível | URLs de mídia cifradas e dependentes de módulo WebAssembly, indisponível no runtime | 2026-11-23 |
 | [Pobreflix HD (.li)](#pobreflix-hd-li) | `pobreflix-hd-li` | Sem mídia utilizável | Player principal com conta expirada (HTTP 403) e alternativa com Turnstile | 2026-11-23 |
 | [RedeFlix](#redeflix) | `redeflix` | Bloqueio anti-bot | Rotas de player com Cloudflare Turnstile; API completa exige usuário e senha | 2026-11-23 |
+| [Donghua No Sekai](#donghua-no-sekai) | `donghuanosekai` | Sem mídia utilizável | Origem indisponível com HTTP 522 persistente em busca e fichas | 2026-11-23 |
 
 ## TorrentFilmesX
 
@@ -64,3 +65,12 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 4. **Motivo:** As rotas de player `/filme/<id>` e `/serie/<id>/<temporada>/<episódio>`, confirmadas pela documentação pública em `/documentacao`, respondem com o desafio Cloudflare Turnstile. O `.bar` redireciona para a página inicial do `.click` e o `.store` publica só um aviso de migração. As listas públicas `list-*-ids.txt` trazem apenas IDs e o modelo de embed, sem mídia, e a API documentada exige usuário e senha. Não há caminho público, sem conta, sem chave e sem resolver o desafio que entregue mídia.
 5. **Evidência e referência:** Removido após o commit `32998b9b`. Investigação de 2026-11-23 registrada na change arquivada [2026-11-23-investigate-unreferenced-providers](openspec/changes/archive/2026-11-23-investigate-unreferenced-providers/), que desativou o provedor; a remoção é da change `remover-provedores-inviaveis`. O bloco `redeflix-player` continua em uso no NixPlay.
 6. **Critério de reavaliação:** As rotas de player voltarem a responder sem desafio anti-bot, ou surgir rota pública equivalente sem conta e sem chave, com nova proposta OpenSpec documentando a evidência; o código pode partir do commit citado.
+
+## Donghua No Sekai
+
+1. **Data da rejeição:** 2026-11-23
+2. **Categoria:** Sem mídia utilizável
+3. **Domínios investigados:** `donghuanosekai.com` e `www.donghuanosekai.com`
+4. **Motivo:** A origem respondeu HTTP 522 da Cloudflare de forma persistente em `/`, na busca `/?s=<termo>` e no subdomínio `www`, inclusive após a janela de observação. Sem as páginas de busca e de ficha, o provedor não alcança os players e não entrega mídia.
+5. **Evidência e referência:** Removido após o commit `59bfad06`. Investigação de 2026-11-23 registrada na change arquivada [2026-11-23-investigate-unreferenced-providers](openspec/changes/archive/2026-11-23-investigate-unreferenced-providers/), que desativou o provedor; a remoção é da change `remover-provedores-inviaveis`. O método de catálogo e players DNSK/Blogger continua documentado em [docs/provider-investigation.md](docs/provider-investigation.md) (seção 3.44, sem uso).
+6. **Critério de reavaliação:** A origem voltar a responder com busca, fichas e players utilizáveis, com nova proposta OpenSpec documentando a evidência; o código pode partir do commit citado.

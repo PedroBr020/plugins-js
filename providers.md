@@ -51,7 +51,6 @@
 | `animeshd` | ❌ | ✅ 5/5 | ✅ 5/5 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `anizero` | ❌ | ✅ 5/5 | ✅ 5/5 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `superanimes` | ✅ 5/5 | ✅ 5/5 | ✅ 10/10 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
-| `donghuanosekai` | ✅ 2/5 | ✅ 1/5 | — | — | — | ✅ 3/10 | HTTP | ⚫ Desativado | 2026-11-20 |
 | `topanimes` | ✅ 2/5 | ✅ 5/5 | ✅ 7/10 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `seekee` | ✅ 5/5 | ✅ 5/5 | — | — | ✅ 1/1 | ✅ 1/1 | HTTP | 🟢 Estável | 2026-11-20 |
 | `cineveo` | ✅ 5/5 | ✅ 4/5 | — | ✅ 1/1 | ❌ 0/1 | — | HTTP | 🟢 Estável | 2026-11-20 |
