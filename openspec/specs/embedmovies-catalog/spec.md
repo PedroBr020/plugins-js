@@ -75,12 +75,17 @@ O provedor SHALL usar o campo `embed` do item confirmado como endereço do playe
 
 ### Requirement: Resolução e triagem das opções
 
-O provedor SHALL seguir a cadeia pública do player até as opções e SHALL resolver cada opção suportada isoladamente. Opção descartada por triagem SHALL NOT falhar o provedor; falha técnica de uma opção SHALL descartar somente aquela opção. Se nenhuma opção produzir stream e houver falha técnica, o erro SHALL subir; se todas as opções forem apenas triagem, o resultado SHALL ser ausência.
+O provedor SHALL seguir a cadeia pública do player até as opções e SHALL resolver cada opção suportada isoladamente. Ao abrir o invólucro `myembed.biz`, SHALL enviar `Sec-Fetch-Dest: iframe`; sem o cabeçalho, a fonte devolve um blog genérico e não publica o player. Opção descartada por triagem SHALL NOT falhar o provedor; falha técnica de uma opção SHALL descartar somente aquela opção. Se nenhuma opção produzir stream e houver falha técnica, o erro SHALL subir; se todas as opções forem apenas triagem, o resultado SHALL ser ausência.
 
 #### Scenario: Opção suportada resolve
 
 - **WHEN** a cadeia do player publica uma opção suportada com HLS válido
 - **THEN** o provedor devolve os streams dessa opção.
+
+#### Scenario: Invólucro myembed pedido como iframe
+
+- **WHEN** o `embed` confirmado aponta para `myembed.biz`
+- **THEN** o provedor envia `Sec-Fetch-Dest: iframe` e segue o iframe do player publicado.
 
 #### Scenario: Opção WatchPlay é suportada
 

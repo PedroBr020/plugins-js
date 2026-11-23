@@ -7,7 +7,7 @@ Localizar filmes e episódios de anime no índice público do AnimeZeY a partir 
 
 ### Requirement: Busca no índice por título e coordenadas
 
-O provedor SHALL consultar `POST https://1.animezey23112022.workers.dev/1:search` com corpo JSON `{ q, page_token: null, page_index: 0 }` e validar a resposta `{ nextPageToken, curPageIndex, data: { files[] } }`. O worker secundário `1.animezeydl.workers.dev` SHALL NOT ser usado para streams enquanto o link dele no host dedicado não for reproduzível; `429`, `5xx` e falha de transporte do primário são falhas, não ausência.
+O provedor SHALL consultar `POST https://animezey16082023.animezey16082023.workers.dev/1:search` com corpo JSON `{ q, page_token: null, page_index: 0 }` e validar a resposta `{ nextPageToken, curPageIndex, data: { files[] } }`. Os workers `1.animezey23112022.workers.dev` e `1.animezeydl.workers.dev` SHALL NOT ser usados como fallback enquanto estiverem limitados ou sem download reproduzível; `429`, `5xx` e falha de transporte do worker em uso são falhas, não ausência.
 
 #### Scenario: Busca de filme pelo título e ano
 
@@ -21,8 +21,8 @@ O provedor SHALL consultar `POST https://1.animezey23112022.workers.dev/1:search
 
 #### Scenario: Falha do primário não usa o secundário
 
-- **WHEN** o worker primário responde `429` ou `5xx`
-- **THEN** o provedor trata como falha e não monta stream com o link do worker secundário, cujo download respondeu `500`.
+- **WHEN** o worker em uso responde `429` ou `5xx`
+- **THEN** o provedor trata como falha e não tenta os workers limitados como fallback.
 
 #### Scenario: Lista vazia é ausência
 
