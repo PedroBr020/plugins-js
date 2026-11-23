@@ -33,7 +33,8 @@
    4. `animezey`: o worker configurado em `search.js` (`1.animezey23112022.workers.dev`) responde HTTP 429 em todas as consultas; o worker primário `animezey16082023...workers.dev` responde 200 com arquivos indexados. O provedor aponta para o worker limitado.
    5. `noveflix`: a ficha e o botão DooPlay respondem, mas o embed atual (`nflixpainel.cc/novela.php`) não publica `totalChapters`, `originalUrl` nem `finalUrl`; o esquema de gate usado pelo provedor deixou de existir.
    6. `donghuanosekai`: o domínio e o caminho `/api/` respondem HTTP 522 da Cloudflare; a origem estava indisponível em todas as tentativas.
-5. A cobertura não altera `providers.md`. O status público continua baseado na verificação completa de cinco títulos por tipo, e a tag é apenas o cadastro do monitor.
+5. Desfecho das seis lacunas, em 2026-11-23: `kairou`, `animezey`, `noveflix` e `embedmovies` foram recuperados pela change `investigate-unreferenced-providers`, cada um com rodada online no pacote `prism/all/all/all` e tag `@healthCheck`; `redeflix` e `donghuanosekai` foram removidos do repositório e registrados em `rejected-providers.md` pela change `remover-provedores-inviaveis`. Os 54 provedores do manifest têm a tag, conferida por `test/provider-health-coverage.test.js`.
+6. A cobertura não altera `providers.md`. O status público continua baseado na verificação completa de cinco títulos por tipo, e a tag é apenas o cadastro do monitor.
 
 ## Risks / Trade-offs
 
@@ -52,4 +53,4 @@
 
 1. Em 2026-11-23, `npm run lint`, `npm test` e `npm run build:min` concluíram sem falhas. A suíte teve 2118 testes aprovados. O build minificado não alterou os pacotes gerados: o hash de `prism/providers/megaembed.js` permaneceu `d3f13e0a9f31d8706aba3947ab09e28253cda4e9c03ba8089e27036125f1bc52`, o mesmo do relatório de 2026-11-20.
 2. Com o pacote final, o serviço HTTP local, com um manifest reduzido a `megaembed`, executou o caso anotado (`movie 299536`) por um caminho arbitrário. A resposta foi HTTP 200, `Cache-Control: no-store`, `result: "Passou"` e `alert: null`, sem registrar URL de mídia, credencial ou corpo de resposta.
-3. A validação no Plesk alvo (Passenger, limite HTTP efetivo, sequência após reinício, diretório persistente e tarefa agendada) não foi executada nesta rodada: o ambiente não tem acesso SSH ao host alvo (o alias `plesk` não resolve e `~/.ssh/config` não contém entrada para ele) e não há tópico de teste autorizado para um envio real. A publicação no ntfy está coberta por testes com transporte controlado. A tarefa 4.2 permanece pendente.
+3. A validação no Plesk alvo não pôde ser executada pelo agente: o ambiente não tem acesso SSH ao host (o alias `plesk` não resolve e `~/.ssh/config` não contém entrada para ele). O mantenedor validou no servidor, em 2026-11-23, os seis itens do roteiro: início via Passenger, limite HTTP efetivo, sequência após reinício, diretório persistente, acionamento pela tarefa agendada e envio a um tópico de teste do ntfy com confirmação no estado local. O valor numérico do limite HTTP efetivo não foi registrado. A publicação no ntfy também está coberta por testes com transporte controlado.
