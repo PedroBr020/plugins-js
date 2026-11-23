@@ -11,6 +11,7 @@ const PROVIDER_NAME = 'VaqueiroFilmes';
  * @param {number|null} season - Temporada, não usada em filmes.
  * @param {number|null} episode - Episódio, não usado em filmes.
  * @returns {Promise<object[]>} Streams ordenados; vazio em ausência ou falha.
+ * @healthCheck movie 346698
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

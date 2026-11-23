@@ -10,6 +10,7 @@ Todos os testes de desenvolvimento rodam em Node, sem o app Nuvio instalado, sem
 2. **Testes Node** (`npm test`): `node:test` nativo. Validam a lógica dos blocos, dos provedores, do build, do manifest e dos catálogos com respostas controladas.
 3. **Build** (`node build.js <id>`): confirma que o provedor empacota em CommonJS `es2016` no arquivo base e em cada formato.
 4. **Verificação online** (`npm run test:online -- --provider <id>`): executa o pacote publicado com rede real, cinco títulos sorteados por tipo suportado, e produz a evidência de funcionamento usada em `providers.md`. Usa `prism/all/all/all` por padrão, exige `npm run build:min` prévio e, quando o provedor consulta o TMDB, `TMDB_API_KEY` no ambiente local.
+5. **Caso de referência do monitor** (`test/online-reference.test.js` offline; execução real pelo serviço `providers-health.js`): lê a tag `@healthCheck` do JSDoc de `getStreams` e faz uma tentativa única no pacote `prism/all/all/all`. A evidência serve para detectar regressão do caso anotado e é distinta da evidência da verificação completa: não altera `providers.md` nem substitui a rodada de cinco títulos por tipo.
 
 ## 2. Suítes
 
@@ -21,7 +22,7 @@ Todos os testes de desenvolvimento rodam em Node, sem o app Nuvio instalado, sem
 6. **Build** (`test/build.test.js`): o template empacota em CommonJS sem `async`/`await`; provedor ou formato inexistente falha de forma explícita; os formatos vêm do bloco `custom-formatter`; os manifests de formato são gerados corretamente.
 7. **Servidor** (`test/server.test.js`): rotas permitidas, CORS e 404 fora das rotas do servidor local.
 8. **Catálogos online** (`test/online-catalog.test.js`): valida os catálogos e os perfis de nicho da verificação online sem acessar a internet. Confere mínimo de 20 títulos, ausência de truncamento, unicidade, coordenadas de episódio, tags, IDs de provedores e amostra elegível por perfil.
-9. **Infraestrutura online** (`test/online-*.test.js`): cobre amostragem, classificação, carregador do pacote, `fetch`, worker, relatório, registro em Markdown e argumentos do runner. Nenhuma suíte usa rede; a execução real só ocorre no comando `test:online`.
+9. **Infraestrutura online** (`test/online-*.test.js`): cobre amostragem, classificação, carregador do pacote, `fetch`, worker, relatório, registro em Markdown, argumentos do runner e o caso de referência do monitor (`test/online-reference.test.js`). Nenhuma suíte usa rede; a execução real só ocorre no comando `test:online` ou no serviço de saúde.
 
 ## 3. Catálogos de referência
 
@@ -64,6 +65,7 @@ O status em `providers.md` reflete a evidência online aplicável ao pacote e ao
 4. **Não verificado:** sem evidência online válida para o pacote e o perfil atuais. Inclui tentativas inconclusivas que não comprovam todos os tipos, falhas de preparação e alterações na configuração avaliada.
 5. **Desativado:** `enabled: false` no manifest tem prioridade sobre qualquer evidência.
 6. Casos inconclusivos permanecem visíveis e não reduzem o denominador de cinco. A quantidade de streams e o número de títulos resolvidos não compensam um tipo sem resolução, e um caso inconclusivo não é descrito como ausência no acervo.
+7. O caso de referência do monitor não participa desta classificação. Uma falha nele indica regressão do caso anotado e não muda o status público, que exige a rodada completa.
 
 ## 8. Resumo e registro
 

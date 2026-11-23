@@ -18,6 +18,7 @@ const PROVIDER_NAME = 'BeTor';
  * @param {number|null} season - Temporada para séries (1-based); null para filmes.
  * @param {number|null} episode - Episódio para séries (1-based); null para filmes.
  * @returns {Promise<object[]>} Streams ordenados por qualidade; lista vazia em ausência ou falha.
+ * @healthCheck movie 1654940
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   const request = { tmdbId, mediaType, season, episode };

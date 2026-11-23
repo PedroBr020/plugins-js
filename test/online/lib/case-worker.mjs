@@ -23,13 +23,14 @@ async function main() {
   try {
     code = fs.readFileSync(packagePath, 'utf8');
   } catch (error) {
-    parentPort.postMessage({ preparationError: `pacote ausente: ${error.message}` });
+    parentPort.postMessage({ preparationError: `pacote ausente: ${error.message}`, preparationStage: 'read' });
     return;
   }
   const actualHash = createHash('sha256').update(code, 'utf8').digest('hex');
   if (actualHash !== packageHash) {
     parentPort.postMessage({
       preparationError: `hash do pacote diverge antes da execução: esperado ${packageHash}, lido ${actualHash}`,
+      preparationStage: 'verify',
     });
     return;
   }
@@ -60,7 +61,7 @@ async function main() {
       },
     });
   } catch (error) {
-    parentPort.postMessage({ preparationError: error.message, consoleMessages });
+    parentPort.postMessage({ preparationError: error.message, preparationStage: 'load', consoleMessages });
     return;
   }
 
@@ -91,5 +92,5 @@ function toPlain(value) {
 }
 
 main().catch((error) => {
-  parentPort.postMessage({ preparationError: `falha no worker: ${error.message}` });
+  parentPort.postMessage({ preparationError: `falha no worker: ${error.message}`, preparationStage: 'worker' });
 });

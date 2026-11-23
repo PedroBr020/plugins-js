@@ -10,6 +10,7 @@ import { collectStreams } from './extractor.js';
  * @param {number|null} season - Temporada para séries.
  * @param {number|null} episode - Episódio para séries.
  * @returns {Promise<object[]>} Streams ordenados; lista vazia em ausência ou falha.
+ * @healthCheck tv 66732 1 1
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   const request = { tmdbId, mediaType, season, episode };

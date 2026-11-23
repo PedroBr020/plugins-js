@@ -12,14 +12,6 @@ Repositório de provedores (plugins) para o [Nuvio](https://github.com/tapframe/
 
 A tabela reúne os resultados por catálogo, o status de cada provedor e a data da última verificação online. [Ver provedores](providers.md)
 
-## Como este repositório é construído
-
-> **O código e a documentação deste repositório são gerados por agentes de IA.**
-
-1. O desenvolvimento é feito por agentes de IA guiados pela metodologia [OpenSpec](https://openspec.dev) (desenvolvimento orientado a especificações): cada mudança parte de uma especificação em [openspec/](openspec/), e as regras que os agentes seguem estão em [AGENTS.md](AGENTS.md).
-2. O mantenedor define o escopo, aprova as decisões de arquitetura (refletidas em [docs/arch.md](docs/arch.md)) e exige testes Node de desenvolvimento e evidência online antes de publicar.
-3. Lint e testes Node reduzem erros, mas não os eliminam. O código é fornecido como está, sem garantias: se for usar, adaptar ou redistribuir, revise-o antes, principalmente porque os provedores rodam no seu aparelho.
-
 ## Usar no Nuvio
 
 1. Acesse o [gerador de manifest](https://nathanael540.github.io/nuvio-fontes-ptbr-plugin/) para escolher idioma, tipo de stream, qualidade mínima e formatação, e copie a URL gerada.
@@ -27,6 +19,14 @@ A tabela reúne os resultados por catálogo, o status de cada provedor e a data 
 3. Toque em **Adicionar repositório** e cole a URL de **um** manifest. Para mudar os filtros depois, remova o manifest atual antes de adicionar o novo para não repetir streams.
 4. Toque em **Atualizar** para carregar a lista de provedores do manifest.
 5. Ative cada provedor desejado. Adicionar o repositório não ativa nenhum provedor sozinho.
+
+## Como este repositório é construído
+
+> **O código e a documentação deste repositório são gerados por agentes de IA.**
+
+1. O desenvolvimento é feito por agentes de IA guiados pela metodologia [OpenSpec](https://openspec.dev) (desenvolvimento orientado a especificações): cada mudança parte de uma especificação em [openspec/](openspec/), e as regras que os agentes seguem estão em [AGENTS.md](AGENTS.md).
+2. O mantenedor define o escopo, aprova as decisões de arquitetura (refletidas em [docs/arch.md](docs/arch.md)) e exige testes Node de desenvolvimento e evidência online antes de publicar.
+3. Lint e testes Node reduzem erros, mas não os eliminam. O código é fornecido como está, sem garantias: se for usar, adaptar ou redistribuir, revise-o antes, principalmente porque os provedores rodam no seu aparelho.
 
 ## Desenvolvimento
 
@@ -43,10 +43,16 @@ A tabela reúne os resultados por catálogo, o status de cada provedor e a data 
 
 1. `npm run build` — empacota todos os provedores de `src/`.
 2. `npm run build:min` — empacota com minificação (publicação).
-3. `npm run lint` — verifica o código com ESLint: restrições do runtime do app em `src/` e JSDoc obrigatório nos blocos.
+3. `npm run lint` — verifica o código com ESLint: restrições do runtime do app em `src/`, JSDoc obrigatório nos blocos e perfil Node em `lib/` e `test/`.
 4. `npm test` — valida o manifest, o catálogo de provedores (`providers.md`), o pipeline de build, o catálogo de blocos, os blocos, o servidor local e os provedores com respostas controladas, sem internet.
 5. `npm run test:online -- --provider <id>` — executa o pacote publicado com rede real, sorteia cinco títulos por tipo e registra a evidência online (ver [test/README.md](test/README.md)).
 6. `npm start` — servidor estático local de manifests e pacotes (ver [test/README.md](test/README.md)).
+
+## Monitor de saúde
+
+1. `providers-health.js` é a aplicação HTTP executada no Plesk via Passenger. Cada requisição, em qualquer caminho, seleciona o próximo provedor ativo e executa uma tentativa do caso declarado em `@healthCheck` no JSDoc de `getStreams`.
+2. A entrada usa `PROVIDERS_HEALTH_STATE_DIR` para o estado SQLite e `NTFY_CHANNEL` para os alertas; `TMDB_API_KEY` vem do ambiente quando o caso consulta o TMDB. Localmente, `node providers-health.js` escuta em `PORT` (padrão 3000).
+3. A implantação, o agendamento e os prazos HTTP estão em [docs/providers-health.md](docs/providers-health.md).
 
 ## Documentação
 
@@ -59,7 +65,8 @@ A tabela reúne os resultados por catálogo, o status de cada provedor e a data 
 7. [AGENTS.md](AGENTS.md) — regras para agentes e contribuidores.
 8. [openspec/](openspec/) — especificações e mudanças (OpenSpec).
 9. [docs/provider-investigation.md](docs/provider-investigation.md) — guia de investigação de novos provedores, com métodos usados, referências de código e limites.
-10. [Documentação oficial de provedores do Nuvio](https://github.com/yoruix/nuvio-providers/blob/template/DOCUMENTATION.md).
+10. [docs/providers-health.md](docs/providers-health.md) — operação do monitor de saúde, variáveis, implantação, agendamento e prazos.
+11. [Documentação oficial de provedores do Nuvio](https://github.com/yoruix/nuvio-providers/blob/template/DOCUMENTATION.md).
 
 ## Contribuindo
 

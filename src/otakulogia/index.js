@@ -27,6 +27,7 @@ const PROVIDER_NAME = 'Otakulogia';
  * @param {number|null} episode - Episódio (1-based); null para filmes.
  * @returns {Promise<Array<object>>} Streams da maior para a menor qualidade; vazia quando a fonte
  *   não tem o título ou em falha.
+ * @healthCheck movie 129
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

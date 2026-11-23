@@ -23,6 +23,7 @@ const PROVIDER_NAME = 'Pomfy';
  * @param {number|null} season - Temporada para séries; null em filmes.
  * @param {number|null} episode - Episódio para séries; null em filmes.
  * @returns {Promise<object[]>} Streams ordenados da maior para a menor qualidade; lista vazia em ausência ou falha.
+ * @healthCheck movie 680
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   const request = { tmdbId, mediaType, season, episode, stage: 'Entrada' };

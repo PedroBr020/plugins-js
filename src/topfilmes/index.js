@@ -11,6 +11,7 @@ const PROVIDER_NAME = 'TopFilmes';
  * @param {number|null} season - Temporada, ignorada em filmes.
  * @param {number|null} episode - Episódio, ignorado em filmes.
  * @returns {Promise<object[]>} Streams ordenados; vazio em ausência ou falha.
+ * @healthCheck movie 634649
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   // A fonte observada só publica filmes: pedido de série é ausência sem rede.

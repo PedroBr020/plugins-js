@@ -22,6 +22,7 @@ const PROVIDER_NAME = 'TheRARBG';
  *   não tem o título ou em falha.
  * @example
  * const streams = await getStreams('1263337', 'movie', null, null);
+ * @healthCheck movie 299534
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

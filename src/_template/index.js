@@ -12,6 +12,11 @@ const PROVIDER_NAME = 'Template';
 
 /**
  * Função chamada pelo Nuvio.
+ *
+ * Opcional: depois de confirmar um caso online no pacote prism/all/all/all, declare uma única tag
+ * `@healthCheck movie <tmdbId>` ou `@healthCheck tv <tmdbId> <temporada> <episódio>` neste JSDoc.
+ * O monitor de saúde lê somente a tag anexada a getStreams; sem confirmação online, não anote.
+ *
  * @param {string} tmdbId - ID do TMDB (ex.: "550").
  * @param {'movie'|'tv'} mediaType - Tipo de mídia.
  * @param {number|null} season - Temporada (1-based); null para filmes.

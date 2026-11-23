@@ -11,7 +11,7 @@
     "build": "node build.js",
     "build:min": "node build.js --minify",
     "start": "node test/server.js",
-    "lint": "eslint src test *.js *.mjs",
+    "lint": "eslint src lib test *.js *.mjs",
     "test": "node --test \"test/*.test.js\" \"test/*.test.mjs\" \"test/blocks/*/index.test.mjs\"",
     "test:online": "node test/online/run.mjs"
   },

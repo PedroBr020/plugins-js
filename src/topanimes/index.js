@@ -11,6 +11,7 @@ const PROVIDER_NAME = 'TopAnimes';
  * @param {number|null} season - Temporada em série; ignorada em filme.
  * @param {number|null} episode - Episódio em série; ignorado em filme.
  * @returns {Promise<object[]>} Streams ordenados; vazio em ausência ou falha.
+ * @healthCheck movie 128
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

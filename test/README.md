@@ -12,7 +12,7 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 6. `test/artifacts/`: saídas geradas (temporários Node em `test/artifacts/node/`), ignorada pelo Git.
 7. `test/online/catalogs/`: catálogos de referência `movie.json` e `tv.json` da verificação online.
 8. `test/online/profiles.json`: nichos exclusivos por provedor usados no filtro da amostra.
-9. `test/online/run.mjs` e `test/online/lib/`: runner, carregador, amostragem, classificação, relatório e resumo da verificação online.
+9. `test/online/run.mjs` e `test/online/lib/`: runner, carregador, amostragem, classificação, relatório, resumo da verificação online e caso de referência do monitor (`reference.mjs`).
 10. `test/artifacts/online/<run-id>/result.json`: relatório transitório sanitizado de cada rodada.
 
 ## Catálogos e perfis
@@ -42,7 +42,7 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 1. Instalar dependências: `npm install` (Node.js `^22.22.2 || >=24.15.0`).
 2. Lint: `npm run lint`.
 3. Todos os testes: `npm test`.
-4. Uma suíte: `node --test test/<id>.test.js` ou `node --test test/blocks/<bloco>/index.test.mjs`.
+4. Uma suíte: `node --test test/<id>.test.js`, `node --test test/blocks/<bloco>/index.test.mjs` ou `node --test test/online-reference.test.js`.
 5. Build de um provedor: `node build.js <id>`; de todos: `npm run build`.
 6. Verificação online: `npm run build:min` e depois `npm run test:online -- --provider <id>`.
 
@@ -56,6 +56,12 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 6. Códigos de saída: `0` funcionamento comprovado em todos os tipos, `1` falta de resolução em algum tipo, `2` avaliação inconclusiva e `3` argumento, preparação ou registro inválido.
 7. A verificação usa `fetch` real e o `cheerio-without-node-native` real. Fixtures, `basic-html` e módulos falsos não entram nesse caminho.
 8. O Node não reproduz o QuickJS e o harness não reproduz vídeo nem P2P. A rodada comprova a resolução do pacote no Node, com os campos do contrato, não a reprodução no app.
+
+## Caso de referência
+
+1. O caso do monitor de saúde fica em uma única tag `@healthCheck movie <tmdbId>` ou `@healthCheck tv <tmdbId> <temporada> <episódio>` no JSDoc de `getStreams` em `src/<id>/index.js`. Só o bloco anexado a `getStreams` é lido; tag em outra função é ignorada.
+2. A tag entra depois da confirmação online do caso no pacote `prism/all/all/all`. Tag duplicada, valores inválidos ou tipo fora do manifest são erro de configuração; ausência de tag resulta em `Sem referência`.
+3. `node --test test/online-reference.test.js` cobre a leitura e a execução de uma tentativa com verificador controlado, sem rede. A execução real é feita pelo serviço `providers-health.js` e não altera `providers.md`.
 
 ## Servidor local
 

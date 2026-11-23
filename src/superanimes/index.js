@@ -29,6 +29,7 @@ const PROVIDER_NAME = 'Super Animes';
  *   não tem o título ou em falha.
  * @example
  * const streams = await getStreams('85937', 'tv', 1, 1);
+ * @healthCheck movie 635302
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

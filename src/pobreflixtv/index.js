@@ -14,6 +14,7 @@ const PROVIDER_NAME = 'Pobreflix HD';
  * @param {number|null} season - Temporada (1-based; null para filmes).
  * @param {number|null} episode - Episódio (1-based; null para filmes).
  * @returns {Promise<Array<object>>} Streams ordenados ou lista vazia em ausência/falha.
+ * @healthCheck movie 1654940
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

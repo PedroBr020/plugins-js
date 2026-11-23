@@ -28,6 +28,18 @@ export const DEFAULT_SAMPLE_SIZE = 5;
 const TMDB_KEY_ERROR = /TMDB_API_KEY|não forneceu a chave do TMDB|chave (?:do )?TMDB (?:ausente|indisponível)/i;
 
 /**
+ * Confere se uma mensagem indica ausência da chave do TMDB, que é configuração local e não falha da fonte.
+ *
+ * @param {unknown} message - Texto do erro ou do log.
+ * @returns {boolean} True quando a mensagem aponta a chave do TMDB.
+ * @example
+ * isTmdbKeyError('TMDB_API_KEY indisponível'); // true
+ */
+export function isTmdbKeyError(message) {
+  return TMDB_KEY_ERROR.test(String(message ?? ''));
+}
+
+/**
  * Valida o contrato mínimo de um stream retornado pelo provedor.
  *
  * @param {unknown} stream - Item da lista de `getStreams`.
@@ -71,7 +83,7 @@ export function classifyCase(result) {
   }
   if (result.thrownError) {
     const reason = sanitizeText(result.thrownError.message || result.thrownError);
-    if (TMDB_KEY_ERROR.test(reason)) return inconclusive(streams, `Configuração local: ${reason}`);
+    if (isTmdbKeyError(reason)) return inconclusive(streams, `Configuração local: ${reason}`);
     return failure(streams, errors, `Erro não capturado: ${reason}`, warnings);
   }
 
@@ -92,7 +104,7 @@ export function classifyCase(result) {
   }
 
   if (errors.length > 0) {
-    const keyError = errors.find((message) => TMDB_KEY_ERROR.test(message));
+    const keyError = errors.find((message) => isTmdbKeyError(message));
     if (keyError) return inconclusive(streams, `Configuração local: ${keyError}`);
     return {
       outcome: OUTCOMES.FAILED,

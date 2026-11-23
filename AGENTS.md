@@ -58,6 +58,12 @@ Guia para agentes de IA e contribuidores deste repositório.
 5. Preencha todos os campos opcionais do stream que a fonte fornecer (contrato em `docs/arch.md`), mesmo os que o app ainda não usa.
 6. Toda a infraestrutura de testes fica em `test/`; saídas geradas vão para `test/artifacts/`, ignorada pelo Git.
 
+## Monitor de saúde
+
+1. O provedor com evidência online positiva para o pacote `prism/all/all/all` pode declarar um único caso de referência no JSDoc de `getStreams` em `src/<id>/index.js`, no formato `@healthCheck movie <tmdbId>` ou `@healthCheck tv <tmdbId> <temporada> <episódio>`. A tag só entra depois da confirmação online; o tipo precisa constar em `supportedTypes`.
+2. A tag é o único cadastro consumido pelo monitor em `providers-health.js`. Tag duplicada, argumentos malformados ou tipo fora do manifest são erro de configuração e não viram caso de referência.
+3. O caso de referência é uma tentativa única de detecção de regressão e não substitui a verificação online completa nem altera o status público de `providers.md`. A evidência do status continua sendo a rodada completa descrita em [docs/tests.md](docs/tests.md).
+
 ## Documentação
 
 1. Mantenha `README.md`, `providers.md`, `docs/` e as specs sincronizados com o código na mesma mudança.

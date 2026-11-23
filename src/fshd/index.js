@@ -69,6 +69,7 @@ function sanitizeMessage(rawMessage) {
  * @param {number|null} season - Temporada (1-based; null para filmes).
  * @param {number|null} episode - Episódio (1-based; null para filmes).
  * @returns {Promise<Array<object>>} Streams ordenados da maior para a menor qualidade.
+ * @healthCheck tv 1668 1 1
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   let request;

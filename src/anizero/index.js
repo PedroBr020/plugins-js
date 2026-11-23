@@ -46,6 +46,7 @@ function validateInput(tmdbId, mediaType, season, episode) {
  * @param {number|null} season - Temporada; null em filme.
  * @param {number|null} episode - Episódio; null em filme.
  * @returns {Promise<object[]>} Streams da maior para a menor qualidade; lista vazia em ausência ou falha.
+ * @healthCheck tv 1429 1 1
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

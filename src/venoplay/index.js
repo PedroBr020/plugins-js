@@ -50,6 +50,7 @@ function validateInput(tmdbId, mediaType, season, episode) {
  * @returns {Promise<object[]>} Streams ordenados; lista vazia em ausência ou falha.
  * @example
  * const streams = await getStreams('603', 'movie', null, null);
+ * @healthCheck tv 1416 1 1
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

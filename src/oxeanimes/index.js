@@ -19,6 +19,7 @@ const PROVIDER_NAME = 'OxeAnimes';
  * @param {number|null} season - Temporada (1-based); null para filmes.
  * @param {number|null} episode - Episódio (1-based); null para filmes.
  * @returns {Promise<Array<object>>} Streams da maior para a menor qualidade; vazia quando a fonte não tem o título ou em falha.
+ * @healthCheck movie 372058
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {
