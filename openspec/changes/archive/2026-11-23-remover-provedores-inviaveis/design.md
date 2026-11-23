@@ -50,4 +50,20 @@
 1. Arquivar `investigate-unreferenced-providers`.
 2. Aplicar a regra e os testes, remover os dois provedores com o hash do `HEAD` em cada seção e migrar a entrada do Raflix.
 3. Rodar `npm run lint`, `npm test` e `npm run build:min`. Sem rodada online: nenhum provedor publicado muda de comportamento.
-4. Rollback: `git revert` do commit da mudança restaura os provedores com `enabled: false` e o status `Desativado`.
+4. Rollback: `git revert` dos commits da mudança restaura os provedores com `enabled: false` e o status `Desativado`.
+
+## Validação
+
+Rodada final em 2026-11-23: `npm run lint` sem erros, `npm test` com 2099 testes passando, `npm run build:min` sem diferenças e `openspec validate remover-provedores-inviaveis --strict` válido. Sem rodada online, porque nenhum provedor publicado muda de comportamento.
+
+1. **`rejected-providers-registry`.**
+   1. *Conflito com o manifest*: `test/rejected-providers.test.js`, "campo obrigatório ausente, conflito com manifest e segredo são rejeitados".
+   2. *Provedor desativado no manifest*: `test/manifest.test.js`, "provedor desativado no manifest exige a remoção", e a checagem por provedor real.
+   3. *Referência de commit malformada*: "referência de commit malformada ou sem o provedor é rejeitada".
+   4. *Recuperação pelo histórico*: "leitor do histórico encontra o manifest na raiz em commits antigos e falha com hash desconhecido" e a validação do documento real, que consulta o Git para `30287515`, `32998b9b` e `59bfad06`.
+   5. *Entrada sem change validada*: "entrada de fonte nova sem change nem commit é aceita sem consultar o Git".
+   6. *RedeFlix*, *Donghua No Sekai* e *Raflix* (linha, categoria, referência e critério): os três testes nomeados pelas seções. *Fonte fora do manifest*: validação do documento real contra `src/manifest.json` e `test/providers-catalog.test.js`, que exige que `providers.md` liste exatamente o manifest.
+2. **`provider-online-verification`.** *Status desativado na tabela*: `test/providers-catalog.test.js`, "status Desativado na tabela é rejeitado"; ausência do valor: `test/online-classify.test.js`, "não existe status Desativado". *Status visual na tabela*: testes existentes de `providers-catalog` e `online-record`.
+3. **`provider-source-recovery`.** *Registry sem conflito*: o mesmo teste de conflito do item 1.1.
+4. **`donghuanosekai`.** Capability aposentada; a suíte do provedor saiu com ele.
+5. **Fora da automação, declarados.** Os cenários de processo não têm teste Node, porque descrevem a conduta do agente e não um comportamento do código: *Provedor passa a exigir conta*, *Fonte nova rejeitada sem change*, *Rejeição dentro de change existente*, *Provedor publicado inviável* (`rejected-providers-registry`) e os cenários de decisão do ciclo em `provider-source-recovery`. A regra está em `AGENTS.md`, e os registros resultantes passam pelas mesmas validações do item 1.

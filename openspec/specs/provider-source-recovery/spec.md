@@ -7,7 +7,7 @@ Classificar e resolver, em um único ciclo, provedores publicados que estão sem
 
 ### Requirement: Decisão única por provedor sem referência
 
-Todo provedor do manifest sem tag `@healthCheck` SHALL terminar o ciclo classificado como `recuperado`, `desativado` ou `rejeitado`, com a decisão e a evidência registradas. Nenhum provedor SHALL permanecer sem referência e sem decisão.
+Todo provedor do manifest sem tag `@healthCheck` SHALL terminar o ciclo classificado como `recuperado` ou `rejeitado`, com a decisão e a evidência registradas. Nenhum provedor SHALL permanecer sem referência e sem decisão.
 
 #### Scenario: Provedor recuperado
 
@@ -17,7 +17,7 @@ Todo provedor do manifest sem tag `@healthCheck` SHALL terminar o ciclo classifi
 #### Scenario: Provedor sem fonte utilizável
 
 - **WHEN** as verificações diretas não encontram um caso positivo
-- **THEN** o provedor é classificado como `desativado` ou `rejeitado`.
+- **THEN** o provedor é classificado como `rejeitado`.
 
 #### Scenario: Ciclo com provedor indeterminado
 
@@ -36,7 +36,7 @@ A tag `@healthCheck` SHALL ser declarada somente após uma execução online pos
 #### Scenario: Caso sem stream válido
 
 - **WHEN** o caso devolve zero streams compatíveis, excede o prazo ou o pacote é inválido
-- **THEN** nenhuma tag é adicionada e o provedor segue sem referência ou é desativado/rejeitado.
+- **THEN** nenhuma tag é adicionada e o provedor segue sem referência ou é rejeitado.
 
 #### Scenario: Falha transitória da fonte
 
@@ -60,16 +60,16 @@ Quando a fonte continuar pública e utilizável, o provedor SHALL ser atualizado
 #### Scenario: Fonte sem mídia
 
 - **WHEN** nenhuma interface pública devolve mídia utilizável
-- **THEN** o provedor não inventa fallback e é classificado como `desativado` ou `rejeitado`.
+- **THEN** o provedor não inventa fallback e é classificado como `rejeitado`.
 
-### Requirement: Desativação e rejeição registradas
+### Requirement: Rejeição registrada
 
-Provedor sem fonte utilizável SHALL ser desativado com `enabled: false` ou removido do manifest e registrado em `rejected-providers.md`, com categoria, motivo, data e critério de reavaliação. `providers.md` SHALL refletir `⚫ Desativado` ou a remoção.
+Provedor sem fonte utilizável SHALL ser removido do repositório e registrado em `rejected-providers.md`, com categoria, motivo, data, critério de reavaliação e a referência `Removido após o commit`. `providers.md` SHALL refletir a remoção.
 
 #### Scenario: Provedor desativado
 
-- **WHEN** a fonte está temporariamente indisponível, mas pode voltar
-- **THEN** a entrada permanece no manifest com `enabled: false` e o status fica `⚫ Desativado`.
+- **WHEN** a fonte segue indisponível ao fim do ciclo, mesmo que possa voltar
+- **THEN** nenhuma entrada fica com `enabled: false`: a entrada sai do manifest e é registrada em `rejected-providers.md`, com critério de reavaliação que descreve a volta da origem.
 
 #### Scenario: Provedor rejeitado
 
@@ -112,4 +112,4 @@ Relatórios, specs, design e logs do ciclo SHALL NOT conter credenciais, cookies
 #### Scenario: Registro de rejeição
 
 - **WHEN** um provedor é registrado como rejeitado
-- **THEN** o registro não inclui segredo, URL de mídia ou hash.
+- **THEN** o registro não inclui segredo, URL de mídia nem hash SHA-256; o hash de commit da referência `Removido após o commit` é permitido.

@@ -159,7 +159,7 @@ O resumo SHALL mostrar títulos resolvidos sobre títulos da amostra. `movie` e 
 
 ### Requirement: Status público independente de testes unitários
 
-O status SHALL ser `Estável` com todos os tipos comprovados, `Parcial` quando parte é comprovada e o restante conclui sem resolução, `Instável` quando todos concluem sem resolução, `Não verificado` sem evidência aplicável suficiente e `Desativado` para `enabled: false`. Aprovação e cobertura offline SHALL não participar da classificação.
+O status SHALL ser `Estável` com todos os tipos comprovados, `Parcial` quando parte é comprovada e o restante conclui sem resolução, `Instável` quando todos concluem sem resolução e `Não verificado` sem evidência aplicável suficiente. Não SHALL existir status `Desativado`: o provedor inviável é removido do repositório. Aprovação e cobertura offline SHALL não participar da classificação.
 
 #### Scenario: Sucesso baixo não significa parcial
 
@@ -174,7 +174,12 @@ O status SHALL ser `Estável` com todos os tipos comprovados, `Parcial` quando p
 #### Scenario: Mudança do código
 
 1. **WHEN** a configuração avaliada muda e só existe verificação da configuração anterior
-2. **THEN** os resultados anteriores são limpos da tabela e o provedor ativo fica `Não verificado` até uma nova execução.
+2. **THEN** os resultados anteriores são limpos da tabela e o provedor fica `Não verificado` até uma nova execução.
+
+#### Scenario: Status desativado na tabela
+
+1. **WHEN** uma linha de `providers.md` exibe `⚫ Desativado`
+2. **THEN** a validação da tabela rejeita o status, porque o valor esperado é derivado só da evidência online.
 
 ### Requirement: Publicação com evidência online
 
@@ -211,12 +216,12 @@ Uma versão SHALL ser considerada verificada para publicação somente com evid�
 
 ### Requirement: Status visual e data curta
 
-A tabela SHALL exibir o status com `🟢` para `Estável`, `🔵` para `Parcial`, `🔴` para `Instável`, `🟠` para `Não verificado` e `⚫` para `Desativado`. A coluna de última verificação SHALL exibir somente a data no formato `AAAA-MM-DD`.
+A tabela SHALL exibir o status com `🟢` para `Estável`, `🔵` para `Parcial`, `🔴` para `Instável` e `🟠` para `Não verificado`. A coluna de última verificação SHALL exibir somente a data no formato `AAAA-MM-DD`.
 
 #### Scenario: Status visual na tabela
 
 1. **WHEN** a tabela de provedores é exibida
-2. **THEN** o status aparece com o indicador correspondente (`🟢`, `🔵`, `🔴`, `🟠` ou `⚫`) e a última verificação aparece apenas como data.
+2. **THEN** o status aparece com o indicador correspondente (`🟢`, `🔵`, `🔴` ou `🟠`) e a última verificação aparece apenas como data.
 
 ### Requirement: Evidência sanitizada e credenciais externas
 
