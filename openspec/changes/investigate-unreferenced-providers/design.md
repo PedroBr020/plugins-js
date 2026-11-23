@@ -51,8 +51,15 @@
 2. **AnimeZeY** — 2026-11-23, pacote `prism/all/all/all`, semente `20261123`, `movie 2/5` e `tv 0/5` concluídos, status `🔵 Parcial`; caso de referência `@healthCheck movie 129`, resolvido na rodada. Nenhuma URL assinada, credencial ou token registrados.
 3. **NoveFlix** — 2026-11-23, pacote `prism/all/all/all`, semente `20261123`, `tv 4/5` resolvidos, status `🟢 Estável`; caso de referência `@healthCheck tv 45815 1 1`. Nenhuma URL assinada, credencial ou token registrados.
 4. **EmbedMovies** — 2026-11-23, pacote `prism/all/all/all`, semente `20261123`, `movie 5/5` e `tv 3/5` concluídos, status `🟢 Estável`; caso de referência `@healthCheck movie 550`, resolvido na rodada. O `myembed.biz` exige `Sec-Fetch-Dest: iframe`; o `playerflix.ink` exige `Referer` do player; a opção WatchPlay entregou o HLS. Nenhuma URL assinada, credencial ou token registrados.
-5. **RedeFlix** — desativado em 2026-11-23: `/filme` e `/serie` respondem com Cloudflare Turnstile, `.bar` cai na home e `.store` é aviso de migração. As listas públicas e `/api/reels.php` não entregam mídia de filme/série; a API completa exige plano e conta. Sem tag, sem rodada online e sem automação do desafio.
+5. **RedeFlix** — desativado em 2026-11-23: `/filme` e `/serie` respondem com Cloudflare Turnstile, `.bar` cai na home e `.store` é aviso de migração. A documentação pública em `/documentacao` confirma que esses dois caminhos são os endpoints de player; as listas `list-movie-ids.txt`, `list-tv-ids.txt`, `list-anime-ids.txt` e `list-dorama-ids.txt` trazem apenas IDs e o template de embed, sem mídia, e a API NixPlay documentada exige usuário e senha. Sem tag, sem rodada online e sem automação do desafio.
 6. **Donghuanosekai** — desativado em 2026-11-23: HTTP 522 persistente em `/`, `/?s=douluo` e `www`. Sem tag e sem rodada online; pode voltar se a origem responder de novo.
+
+## Cobertura de referência
+
+1. O manifest tem 56 provedores: 54 ativos e 2 desativados (`redeflix` e `donghuanosekai`).
+2. Todo provedor ativo tem uma única tag `@healthCheck` válida; a conferência é automatizada por `test/provider-health-coverage.test.js`.
+3. Recuperados nesta change: `kairou`, `animezey`, `noveflix` e `embedmovies`. Desativados: `redeflix` e `donghuanosekai`. Nenhum provedor novo em `rejected-providers.md`.
+4. A rodada completa foi registrada para os quatro recuperados; `providers.md` reflete os status.
 
 ## Migration Plan
 

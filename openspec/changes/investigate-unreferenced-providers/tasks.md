@@ -27,14 +27,14 @@
 - [x] 4.3 Revisar as rotas públicas do RedeFlix e o desafio Turnstile; sem rota pública utilizável, desativar ou rejeitar a entrada e registrar o impedimento sanitizado no design e no registry, se aplicável.
 - [x] 4.4 Commitar a decisão validada do RedeFlix antes de iniciar o Donghuanosekai: `src/redeflix/`, `test/redeflix.test.js`, `src/manifest.json`, `providers.md`, `rejected-providers.md`, `design.md` e `docs/provider-investigation.md` no mesmo commit, com `OpenSpec: investigate-unreferenced-providers` no corpo.
 - [x] 4.5 Repetir a checagem do Donghuanosekai depois da janela de indisponibilidade; se voltar, confirmar um caso positivo e anotar; se continuar em 522, desativar a entrada com `enabled: false` e registrar o motivo.
-- [ ] 4.6 Commitar a decisão validada do Donghuanosekai antes de iniciar a seção 5: `src/donghuanosekai/`, `test/donghuanosekai.test.js`, `src/manifest.json`, `providers.md`, `design.md` e `docs/provider-investigation.md` no mesmo commit, com `OpenSpec: investigate-unreferenced-providers` no corpo.
-- [ ] 4.7 Atualizar `docs/provider-investigation.md` com o método, as referências de código/teste e os limites observados de cada provedor investigado, sem URL de mídia, credencial ou hash.
+- [x] 4.6 Commitar a decisão validada do Donghuanosekai antes de iniciar a seção 5: `src/donghuanosekai/`, `test/donghuanosekai.test.js`, `src/manifest.json`, `providers.md`, `design.md` e `docs/provider-investigation.md` no mesmo commit, com `OpenSpec: investigate-unreferenced-providers` no corpo.
+- [x] 4.7 Atualizar `docs/provider-investigation.md` com o método, as referências de código/teste e os limites observados de cada provedor investigado, sem URL de mídia, credencial ou hash.
 
 ## 5. Registro e cobertura
 
-- [ ] 5.1 Atualizar `providers.md` para refletir recuperados, desativados e rejeitados; executar `node --test test/providers-catalog.test.js`.
-- [ ] 5.2 Atualizar `rejected-providers.md` para as fontes rejeitadas, com categoria fechada, motivo, data e critério de reavaliação; executar `node --test test/rejected-providers.test.js` e confirmar que nenhum ID rejeitado está em `src/manifest.json`.
-- [ ] 5.3 Conferir a cobertura pelo manifest: todo provedor ativo deve ter `@healthCheck`, ou estar desativado, ou estar rejeitado; registrar no design a lista final e a contagem. Adicionar um teste offline de cobertura se a conferência manual não for reproduzível.
+- [x] 5.1 Atualizar `providers.md` para refletir recuperados, desativados e rejeitados; executar `node --test test/providers-catalog.test.js`.
+- [x] 5.2 Atualizar `rejected-providers.md` para as fontes rejeitadas, com categoria fechada, motivo, data e critério de reavaliação; executar `node --test test/rejected-providers.test.js` e confirmar que nenhum ID rejeitado está em `src/manifest.json`.
+- [x] 5.3 Conferir a cobertura pelo manifest: todo provedor ativo deve ter `@healthCheck`, ou estar desativado, ou estar rejeitado; registrar no design a lista final e a contagem. Adicionar um teste offline de cobertura se a conferência manual não for reproduzível.
 
 ## 6. Validação integrada
 
