@@ -8,13 +8,13 @@
 | `limefilmes` | ✅ 1/5 | ✅ 4/5 | — | — | ❌ 0/1 | ❌ 0/1 | P2P | 🟢 Estável | 2026-11-20 |
 | `baixarapido` | ✅ 4/5 | ✅ 2/5 | ✅ 1/1 | ✅ 1/1 | ❌ 0/1 | ❌ 0/3 | P2P | 🟢 Estável | 2026-11-20 |
 | `fireplayer` | ✅ 2/5 | ✅ 3/5 | ✅ 2/2 | ❌ 0/2 | — | ❌ 0/3 | HTTP | 🟢 Estável | 2026-11-23 |
-| `baixarfilmestorrent123` | ❌ 0/5 | ❌ 0/5 | ❌ 0/1 | — | ❌ 0/1 | — | P2P | 🔴 Instável | 2026-11-20 |
+| `baixarfilmestorrent123` | ❌ 0/5 | ❌ 0/5 | — | ❌ 0/3 | — | ❌ 0/1 | P2P | 🔴 Instável | 2026-11-23 |
 | `pobreflix-nixplay` | ✅ 5/5 | ✅ 4/5 | ✅ 1/1 | ✅ 2/2 | ✅ 1/1 | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `pobreflixtv` | ✅ 5/5 | ✅ 3/5 | ✅ 1/1 | ✅ 1/1 | ❌ 0/1 | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-23 |
 | `fshd` | ❌ | ✅ 1/5 | ❌ 0/1 | ❌ 0/1 | ❌ 0/2 | — | HTTP | 🟢 Estável | 2026-11-23 |
 | `betor` | ✅ 3/5 | ✅ 1/5 | — | ✅ 3/3 | ❌ 0/2 | — | P2P | 🟢 Estável | 2026-11-20 |
 | `starckfilmes` | ✅ 3/5 | ✅ 1/5 | ✅ 1/2 | ✅ 1/4 | — | ❌ 0/2 | P2P | 🟢 Estável | 2026-11-20 |
-| `therarbg` | ❌ 0/5 | ❌ 0/5 | ❌ 0/2 | ❌ 0/1 | ❌ 0/1 | ❌ 0/3 | P2P | 🔴 Instável | 2026-11-20 |
+| `therarbg` | ❌ 0/5 | ❌ 0/5 | ❌ 0/2 | ❌ 0/2 | — | — | P2P | 🔴 Instável | 2026-11-23 |
 | `vaqueirofilmes` | ✅ 3/5 | ❌ | ✅ 1/1 | ❌ 0/1 | — | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-20 |
 | `topfilmes` | ✅ 3/5 | ❌ | ❌ 0/1 | — | — | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-20 |
 | `cineagora` | ✅ 3/5 | ✅ 1/5 | — | ❌ 0/2 | ❌ 0/2 | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-20 |
@@ -23,10 +23,10 @@
 | `primeflix` | ✅ 1/5 | ✅ 2/5 | ❌ 0/2 | ✅ 1/2 | ❌ 0/1 | ❌ 0/1 | HTTP | 🟢 Estável | 2026-11-20 |
 | `embedmovies` | ✅ 5/5 | ✅ 3/5 | ✅ 1/1 | ✅ 1/1 | ❌ 0/1 | — | HTTP | 🟢 Estável | 2026-11-23 |
 | `kairou` | ✅ 5/5 | ✅ 5/5 | ✅ 1/1 | ✅ 2/2 | ✅ 2/2 | ✅ 2/2 | HTTP | 🟢 Estável | 2026-11-23 |
-| `pomfy` | ❌ 0/5 | ❌ 0/5 | ❌ 0/3 | — | — | — | HTTP | 🔴 Instável | 2026-11-20 |
+| `pomfy` | 0/5 inconclusivo | 0/5 inconclusivo | 0/2 inconclusivo | 0/1 inconclusivo | 0/1 inconclusivo | — | HTTP | 🟠 Não verificado | 2026-11-23 |
 | `animefire` | ✅ 3/5 | ✅ 5/5 | ✅ 8/10 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `doramogo` | ✅ 5/5 | ✅ 3/5 | — | ✅ 8/10 | — | — | HTTP | 🟢 Estável | 2026-11-20 |
-| `dattebayo` | ❌ 0/5 | ❌ 0/5 | ❌ 0/10 | — | — | — | HTTP | 🔴 Instável | 2026-11-20 |
+| `dattebayo` | ✅ 1/5 | ✅ 3/5 | ✅ 4/10 | — | — | — | HTTP | 🟢 Estável | 2026-11-23 |
 | `anitube` | ✅ 3/5 | ✅ 5/5 | ✅ 8/10 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `oxeanimes` | ✅ 1/5 | ✅ 4/5 | ✅ 5/10 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `animy` | ✅ 4/5 | ✅ 5/5 | ✅ 9/10 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
@@ -37,7 +37,7 @@
 | `animesonlineblue` | ❌ | ✅ 4/5 | ✅ 4/5 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `animeq` | ❌ 0/5 | ✅ 5/5 | ✅ 5/10 | — | — | — | HTTP | 🔵 Parcial | 2026-11-20 |
 | `doramasonline` | ✅ 1/5 | ✅ 4/5 | — | ✅ 5/10 | — | — | HTTP | 🟢 Estável | 2026-11-20 |
-| `amyflix` | ❌ 0/5 | ❌ 0/5 | ❌ 0/3 | — | — | ❌ 0/2 | HTTP | 🔴 Instável | 2026-11-20 |
+| `amyflix` | ❌ 0/5 | ❌ 0/5 | ❌ 0/1 | ❌ 0/2 | — | ❌ 0/1 | HTTP | 🔴 Instável | 2026-11-23 |
 | `seudorama` | ❌ | ✅ 3/5 | — | ✅ 3/5 | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `noveflix` | ❌ | ✅ 4/5 | — | — | ✅ 4/5 | — | HTTP | 🟢 Estável | 2026-11-23 |
 | `magnetbr` | ✅ 1/5 | ✅ 1/5 | ❌ 0/1 | ❌ 0/2 | — | ❌ 0/1 | P2P | 🟢 Estável | 2026-11-20 |
