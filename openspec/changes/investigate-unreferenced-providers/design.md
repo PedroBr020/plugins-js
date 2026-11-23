@@ -48,6 +48,7 @@
 ## Evidência online
 
 1. **Kairou** — 2026-11-23, pacote `prism/all/all/all`, `movie 5/5` e `tv 5/5` resolvidos, status `🟢 Estável`; caso de referência `@healthCheck movie 299534`. Nenhuma URL de mídia, credencial ou token registrados.
+2. **AnimeZeY** — 2026-11-23, pacote `prism/all/all/all`, semente `20261123`, `movie 2/5` e `tv 0/5` concluídos, status `🔵 Parcial`; caso de referência `@healthCheck movie 129`, resolvido na rodada. Nenhuma URL assinada, credencial ou token registrados.
 
 ## Migration Plan
 

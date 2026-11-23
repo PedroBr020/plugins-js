@@ -1,13 +1,15 @@
 /**
  * Busca no índice público do AnimeZeY.
  *
- * O worker primário recebe POST JSON em `/1:search` e devolve os arquivos indexados. A busca é
+ * O worker público recebe POST JSON em `/1:search` e devolve os arquivos indexados. A busca é
  * fuzzy e não paginada neste provedor; cada consulta é uma chamada curta. `429`, `5xx` e falhas de
- * transporte são erros estruturais, não ausência. O worker secundário não é usado porque o link
- * dele no host dedicado respondeu 500 na investigação.
+ * transporte são erros estruturais, não ausência. O mesmo worker serve o download; os hosts
+ * `1.animezey23112022.workers.dev` (429) e `1.animezeydl.workers.dev` (sem download reproduzível)
+ * não são usados como fallback.
  */
 
-const WORKER = 'https://1.animezey23112022.workers.dev';
+/** Origem do worker público que atende a busca e o download. */
+export const WORKER_ORIGIN = 'https://animezey16082023.animezey16082023.workers.dev';
 const VIDEO_MIME = new Set([
   'video/x-matroska',
   'video/mp4',
@@ -39,7 +41,7 @@ export async function searchFiles(query) {
   if (typeof query !== 'string' || query.trim() === '') {
     throw new Error(`Busca inválida: termo vazio (recebido: ${describe(query)})`);
   }
-  const url = `${WORKER}/1:search`;
+  const url = `${WORKER_ORIGIN}/1:search`;
   const response = await fetch(url, {
     method: 'POST',
     headers: {

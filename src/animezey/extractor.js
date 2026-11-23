@@ -11,9 +11,8 @@ import { normalizeText } from '../_blocks/slugify/index.mjs';
 import { buildStream } from '../_blocks/stream-build/index.mjs';
 import { titleSimilarity } from '../_blocks/title-match/index.mjs';
 import { getMediaInfo } from '../_blocks/tmdb-info/index.mjs';
-import { isVideoMime, searchFiles } from './search.js';
+import { isVideoMime, searchFiles, WORKER_ORIGIN } from './search.js';
 
-const DOWNLOAD_HOST = 'https://animezey16082023.animezey16082023.workers.dev';
 const PROVIDER_LABEL = 'AnimeZeY';
 const MAX_QUERIES = 6;
 const MAX_MOVIE_FILES = 5;
@@ -384,7 +383,7 @@ function buildFileStream(file, media, mediaType, coordinates) {
  */
 function downloadUrl(link) {
   if (/^https?:\/\//i.test(link)) return link;
-  return link.startsWith('/') ? `${DOWNLOAD_HOST}${link}` : `${DOWNLOAD_HOST}/${link}`;
+  return link.startsWith('/') ? `${WORKER_ORIGIN}${link}` : `${WORKER_ORIGIN}/${link}`;
 }
 
 /**

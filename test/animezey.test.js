@@ -171,7 +171,7 @@ function makeRoute(options = {}) {
     if (url.hostname === 'api.themoviedb.org') {
       return asResponse(options.tmdb === undefined ? defaultTmdb(url) : options.tmdb(url));
     }
-    if (url.hostname !== '1.animezey23112022.workers.dev') {
+    if (url.hostname !== 'animezey16082023.animezey16082023.workers.dev') {
       throw new Error(`Host inesperado: ${url.hostname}`);
     }
     if (url.pathname !== '/1:search') throw new Error(`Rota inesperada: ${url.pathname}`);
@@ -182,7 +182,7 @@ function makeRoute(options = {}) {
 }
 
 function searchCalls(calls) {
-  return calls.filter((call) => new URL(call.url).hostname === '1.animezey23112022.workers.dev');
+  return calls.filter((call) => new URL(call.url).hostname === 'animezey16082023.animezey16082023.workers.dev');
 }
 
 test('carrega o pacote sem rede e não usa APIs proibidas', () => {
@@ -294,14 +294,19 @@ test('todos os arquivos sem link sobem como erro agregado', async () => {
   assert.match(runtime.errors[0], /^\[AnimeZeY\]/);
 });
 
-test('429 do worker é falha e não usa o secundário', async () => {
-  const runtime = makeRuntime(makeRoute({ search: () => ({ status: 429, body: 'error code: 1027' }) }));
-  const streams = await runtime.exports.getStreams(MOVIE_ID, 'movie', null, null);
-  assert.deepEqual(Array.from(streams), []);
-  assert.equal(runtime.errors.length, 1);
-  assert.match(runtime.errors[0], /^\[AnimeZeY\]/);
-  assert.equal(searchCalls(runtime.calls).length > 0, true);
-  assert.ok(searchCalls(runtime.calls).every((call) => new URL(call.url).hostname === '1.animezey23112022.workers.dev'));
+test('429 ou 5xx do worker é falha e não usa outro host', async () => {
+  for (const status of [429, 503]) {
+    const runtime = makeRuntime(makeRoute({ search: () => ({ status, body: `error ${status}` }) }));
+    const streams = await runtime.exports.getStreams(MOVIE_ID, 'movie', null, null);
+    assert.deepEqual(Array.from(streams), []);
+    assert.equal(runtime.errors.length, 1);
+    assert.match(runtime.errors[0], /^\[AnimeZeY\]/);
+    assert.ok(searchCalls(runtime.calls).length > 0);
+    assert.ok(runtime.calls.every((call) => {
+      const host = new URL(call.url).hostname;
+      return host === 'api.themoviedb.org' || host === 'animezey16082023.animezey16082023.workers.dev';
+    }));
+  }
 });
 
 test('JSON inválido e lista vazia são tratados sem confundir ausência com falha', async () => {
@@ -319,12 +324,11 @@ test('JSON inválido e lista vazia são tratados sem confundir ausência com fal
   assert.equal(empty.warnings.length, 0);
 });
 
-test('não consulta o host de download nem gera mais de seis buscas', async () => {
+test('não busca mídia nem gera mais de seis buscas', async () => {
   const runtime = makeRuntime(makeRoute());
   const streams = await runtime.exports.getStreams(TV_ID, 'tv', 2, 1);
   assert.ok(streams.length > 0);
   assert.ok(searchCalls(runtime.calls).length <= 6);
   assert.ok(searchCalls(runtime.calls).every((call) => call.init.method === 'POST'));
-  const downloadCalls = runtime.calls.filter((call) => new URL(call.url).hostname === 'animezey16082023.animezey16082023.workers.dev');
-  assert.equal(downloadCalls.length, 0);
+  assert.equal(runtime.calls.filter((call) => new URL(call.url).pathname === '/download.aspx').length, 0);
 });
