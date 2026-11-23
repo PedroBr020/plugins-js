@@ -8,6 +8,7 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 | [Raflix](#raflix) | `raflix` | Escopo ou duplicidade | Removido do catálogo publicado por decisão editorial do mantenedor | 2026-11-12 |
 | [AnimeTR](#animetr) | `animetr` | Escopo ou duplicidade | Catálogo apenas com legendas e dublagem em turco, sem conteúdo PT-BR | 2026-11-19 |
 | [VidSrc](#vidsrc) | `vidsrc` | Execução incompatível | URLs de mídia cifradas e dependentes de módulo WebAssembly, indisponível no runtime | 2026-11-23 |
+| [Pobreflix HD (.li)](#pobreflix-hd-li) | `pobreflix-hd-li` | Sem mídia utilizável | Player principal com conta expirada (HTTP 403) e alternativa com Turnstile | 2026-11-23 |
 
 ## TorrentFilmesX
 
@@ -44,3 +45,12 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 4. **Motivo:** O embed entrega `data.stream_urls` como string cifrada em ChaCha20, decifrada no navegador por um módulo WebAssembly gerado a cada janela de cinco minutos; sem executar esse módulo não existe URL de mídia, e o runtime QuickJS do NuvioTV não oferece WebAssembly nem `TextDecoder`, com uso proibido por `docs/arch.md`. As `cast_urls` em texto claro respondem `403` com desafio Cloudflare e passam por captcha. O metadado também não publica legendas: `default_subs` veio vazio nos cinco títulos consultados e a fonte delega a busca ao OpenSubtitles pelo navegador, então o conteúdo legendado não tem evidência verificável.
 5. **Evidência e referência:** Investigação de 2026-11-23. `GET /embed/movie/<id>` declara `data-api` em `vs_src.php`, que devolve `src` para o host do player; a página interna publica `api` (filme) ou `streamBase` (série) com credencial efêmera de uso único; `data.vidsrc.sh/api.php` respondeu `200` com `stream_urls` cifrado e indicação de módulo `vs`; o módulo respondeu `200 application/wasm` com 6.978 bytes e assinatura `\0asm`; o `vsdec.js` do player documenta ChaCha20 com `WebAssembly.instantiate` e `TextDecoder`. Registro no `design.md` desta change; nota anterior em `docs/provider-investigation.md` (seção 3.8) e na change arquivada `2026-11-12-novo-provedor-vaqueirofilmes`.
 6. **Critério de reavaliação:** A fonte passar a entregar as URLs de mídia em texto claro, ou o runtime do app passar a suportar WebAssembly com decisão de arquitetura registrada, e a fonte publicar legendas em português do Brasil verificáveis, com nova proposta OpenSpec documentando a evidência.
+
+## Pobreflix HD (.li)
+
+1. **Data da rejeição:** 2026-11-23
+2. **Categoria:** Sem mídia utilizável
+3. **Domínios investigados:** `www.pobreflixtv.li` (catálogo) e `nixplay.lat` (mídia do player principal); `redeflixapi.click` (player alternativo)
+4. **Motivo:** O catálogo responde e a identidade por TMDB funciona, mas o player principal aponta para arquivos em `nixplay.lat` que respondem `HTTP 403` com o corpo `Conta expirada.`; o player alternativo em `redeflixapi.click` exige Turnstile. Não há caminho público, sem conta e sem chave que entregue mídia reproduzível.
+5. **Evidência e referência:** Em `2026-11-23`, a busca em `/pesquisar.php?p=matrix` listou fichas de filme e série, e as páginas de conteúdo publicaram `watchPlayerConfig` com o ID do TMDB. A rota `/player/sources.php` devolveu o caminho `movie/pobreflix-vods/<conta>/<tmdbId>.mp4` em `nixplay.lat`; a sonda `Range: bytes=0-1` nesse arquivo respondeu `403` com `Conta expirada.` em `curl` e no Chrome headless. `https://redeflixapi.click/filme/<tmdbId>` respondeu com a página de confirmação Turnstile. O provedor `pobreflixtv` já cobre o Pobreflix HD em `www.pobreflixtv.codes`, com status 🟢 Estável em `2026-11-20`.
+6. **Critério de reavaliação:** O player principal voltar a entregar MP4 válido sem conta, chave ou desafio anti-bot, ou o player alternativo deixar de exigir Turnstile e a fonte passar a ter mídia pública, com nova proposta OpenSpec documentando a evidência.
