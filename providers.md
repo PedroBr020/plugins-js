@@ -40,7 +40,7 @@
 | `doramasonline` | ✅ 1/5 | ✅ 4/5 | — | ✅ 5/10 | — | — | HTTP | 🟢 Estável | 2026-11-20 |
 | `amyflix` | ❌ 0/5 | ❌ 0/5 | ❌ 0/3 | — | — | ❌ 0/2 | HTTP | 🔴 Instável | 2026-11-20 |
 | `seudorama` | ❌ | ✅ 3/5 | — | ✅ 3/5 | — | — | HTTP | 🟢 Estável | 2026-11-20 |
-| `noveflix` | ❌ | ❌ 0/5 | — | — | ❌ 0/5 | — | HTTP | 🔴 Instável | 2026-11-20 |
+| `noveflix` | ❌ | ✅ 4/5 | — | — | ✅ 4/5 | — | HTTP | 🟢 Estável | 2026-11-23 |
 | `magnetbr` | ✅ 1/5 | ✅ 1/5 | ❌ 0/1 | ❌ 0/2 | — | ❌ 0/1 | P2P | 🟢 Estável | 2026-11-20 |
 | `overflix` | ✅ 4/5 | ✅ 2/5 | — | ❌ 0/1 | ❌ 0/1 | ❌ 0/2 | HTTP | 🟢 Estável | 2026-11-20 |
 | `animesonlinecc` | ❌ | ✅ 4/5 | ✅ 4/5 | — | — | — | HTTP | 🟢 Estável | 2026-11-20 |

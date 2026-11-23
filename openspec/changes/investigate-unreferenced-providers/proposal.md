@@ -25,6 +25,7 @@
 
 1. `kairou-provider`: a consulta de extração passa a usar a interface pública atual (`GET /api/extract` com `type`, `tmdbId`, temporada e episódio) e a resposta `sources`, preservando o contrato dos streams.
 2. `animezey-provider`: a busca passa a usar o worker primário que responde, removendo o worker limitado.
+3. `noveflix-provider`: o gate passa a ler a `safelink` em `src` ou `data-src` e a travessia inclui a página de liberação pública até o `stream.php`.
 
 ## Impact
 

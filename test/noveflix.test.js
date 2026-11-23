@@ -23,7 +23,10 @@ const ajaxEmpty = readJson('ajax-empty.json');
 const ajaxInvalid = read('ajax-invalid.txt');
 const embedPage = read('embed.html');
 const gatePage = read('gate.html');
+const gateDataSrc = read('gate-data-src.html');
 const gateNoIframe = read('gate-no-iframe.html');
+const releasePage = read('release.html');
+const releaseNoToken = read('release-no-token.html');
 const videoPage = read('video.html');
 const videoRelative = read('video-relative.html');
 const videoNoStream = read('video-no-stream.html');
@@ -177,8 +180,25 @@ function makeRoute(options = {}) {
     }
     if (url.hostname === 'nflixpainel.cc') {
       if (url.pathname === '/stream.php') throw new Error('o provedor não deve baixar o MP4');
+      if (url.pathname === '/liberar.php') {
+        if (init.method === 'POST') {
+          if (options.releasePost) return asResponse(options.releasePost(url, init));
+          return asResponse({
+            status: 303,
+            headers: { location: 'https://nflixpainel.cc/video/AVBR-001?nfx_primary_pass=placeholder-pass' },
+          });
+        }
+        return asResponse({ status: 200, url: url.href, body: options.release === undefined ? releasePage : options.release });
+      }
       if (url.pathname.startsWith('/video/')) {
-        return asResponse({ status: 200, url: `https://nflixpainel.cc${url.pathname}`, body: options.video === undefined ? videoPage : options.video });
+        if (!url.searchParams.has('nfx_primary_pass')) {
+          return asResponse({
+            status: 200,
+            url: 'https://nflixpainel.cc/liberar.php?slug=AVBR-001',
+            body: options.release === undefined ? releasePage : options.release,
+          });
+        }
+        return asResponse({ status: 200, url: url.href, body: options.video === undefined ? videoPage : options.video });
       }
       return { status: 404, body: 'not found' };
     }
@@ -240,8 +260,18 @@ test('Avenida Brasil S01E01 percorre busca, ficha, Ajax, gate e stream.php', asy
   assert.equal(safelink.init.redirect, 'manual');
   assert.equal(safelink.init.headers.Referer, GATE_URL);
 
-  const video = runtime.calls.find((call) => call.url.includes('nflixpainel.cc/video/'));
-  assert.equal(video.init.headers.Referer, 'https://esportesdavez.com/?safelink_redirect=placeholder-token');
+  const release = runtime.calls.find((call) => call.url.startsWith('https://nflixpainel.cc/liberar.php') && call.init.method === 'POST');
+  assert.ok(release);
+  assert.equal(release.init.headers.Referer, 'https://nflixpainel.cc/liberar.php?slug=AVBR-001');
+  assert.equal(release.init.headers.Cookie, undefined);
+  const releaseBody = new URLSearchParams(release.init.body);
+  assert.equal(releaseBody.get('admin_bypass'), '0');
+  assert.equal(releaseBody.get('token'), 'placeholder-release-token');
+  assert.equal(releaseBody.get('issued'), '1700000000');
+
+  const finalVideo = runtime.calls.filter((call) => call.url.includes('/video/') && call.url.includes('nfx_primary_pass'));
+  assert.equal(finalVideo.length, 1);
+  assert.equal(finalVideo[0].init.headers.Referer, 'https://nflixpainel.cc/liberar.php?slug=AVBR-001');
 });
 
 test('capítulo 179 monta AVBR-179 no redirecionador', async () => {
@@ -321,6 +351,38 @@ test('página de vídeo sem stream.php é erro estrutural', async () => {
   assert.deepEqual(Array.from(await runtime.exports.getStreams(TV_ID, 'tv', 1, 1)), []);
   assert.equal(runtime.errors.length, 1);
   assert.match(runtime.errors[0], /stream\.php/);
+});
+
+test('gate com data-src antigo continua aceito', async () => {
+  const runtime = makeRuntime(makeRoute({ gate: gateDataSrc }));
+  const streams = await runtime.exports.getStreams(TV_ID, 'tv', 1, 1);
+  assert.equal(streams.length, 1, JSON.stringify({ errors: runtime.errors }));
+  assert.deepEqual(runtime.errors, []);
+});
+
+test('página de vídeo direta não consulta a liberação', async () => {
+  const runtime = makeRuntime(makeRoute({ release: videoPage }));
+  const streams = await runtime.exports.getStreams(TV_ID, 'tv', 1, 1);
+  assert.equal(streams.length, 1);
+  assert.equal(runtime.calls.some((call) => call.url.includes('/liberar.php')), false);
+});
+
+test('liberação sem token é erro estrutural e não expõe o token', async () => {
+  const runtime = makeRuntime(makeRoute({ release: releaseNoToken }));
+  assert.deepEqual(Array.from(await runtime.exports.getStreams(TV_ID, 'tv', 1, 1)), []);
+  assert.equal(runtime.errors.length, 1);
+  assert.match(runtime.errors[0], /Página de liberação sem token ou issued/);
+  assert.doesNotMatch(runtime.errors[0], /placeholder-release-token|nfx_primary_pass/);
+});
+
+test('liberação sem redirecionamento ou sem Location é erro', async () => {
+  const noRedirect = makeRuntime(makeRoute({ releasePost: () => ({ status: 200, body: 'ok' }) }));
+  assert.deepEqual(Array.from(await noRedirect.exports.getStreams(TV_ID, 'tv', 1, 1)), []);
+  assert.match(noRedirect.errors[0], /sem redirecionar/);
+
+  const noLocation = makeRuntime(makeRoute({ releasePost: () => ({ status: 303 }) }));
+  assert.deepEqual(Array.from(await noLocation.exports.getStreams(TV_ID, 'tv', 1, 1)), []);
+  assert.match(noLocation.errors[0], /sem Location/);
 });
 
 test('busca vazia devolve lista vazia sem erro', async () => {

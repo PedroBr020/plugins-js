@@ -11,13 +11,13 @@
 
 - [x] 2.1 Trocar o worker de busca em `src/animezey/search.js` para `animezey16082023.animezey16082023.workers.dev`, atualizar os testes/fixtures que citam o host e cobrir `429`/`5xx` sem fallback para os workers limitados; verificar com `node --test test/animezey.test.js`.
 - [x] 2.2 Encontrar um título pelo worker que responde, confirmar TMDB e coordenadas e executar o caso no pacote `prism/all/all/all`; somente após o positivo, adicionar `@healthCheck` e registrar a evidência sanitizada.
-- [ ] 2.3 Commitar a correção validada do AnimeZeY antes de iniciar o NoveFlix: `src/animezey/`, fixtures, `test/animezey.test.js`, spec `animezey-provider`, tag `@healthCheck` quando houver caso positivo, pacotes gerados e a atualização de `docs/provider-investigation.md` no mesmo commit `feat(animezey): ...`, com `OpenSpec: investigate-unreferenced-providers` no corpo.
+- [x] 2.3 Commitar a correção validada do AnimeZeY antes de iniciar o NoveFlix: `src/animezey/`, fixtures, `test/animezey.test.js`, spec `animezey-provider`, tag `@healthCheck` quando houver caso positivo, pacotes gerados e a atualização de `docs/provider-investigation.md` no mesmo commit `feat(animezey): ...`, com `OpenSpec: investigate-unreferenced-providers` no corpo.
 
 ## 3. NoveFlix e o novo player
 
-- [ ] 3.1 Inspecionar uma novela atual e o embed `nflixpainel.cc/novela.php`, identificar como capítulo e mídia são publicados, capturar fixture sanitizada e registrar em `design.md` a decisão entre corrigir e desativar.
-- [ ] 3.2 Se houver fluxo público reproduzível, atualizar `src/noveflix/` e a spec `noveflix-provider` com o novo caminho, cobrir capítulo dentro/fora da faixa, ausência e falha em `test/noveflix.test.js` e executar um caso positivo de temporada 1 antes de adicionar `@healthCheck`.
-- [ ] 3.3 Se não houver fluxo público reproduzível, definir `enabled: false` em `src/manifest.json`, manter a entrada em `providers.md` como `⚫ Desativado` e registrar o motivo e o critério de reavaliação em `design.md`.
+- [x] 3.1 Inspecionar uma novela atual e o embed `nflixpainel.cc/novela.php`, identificar como capítulo e mídia são publicados, capturar fixture sanitizada e registrar em `design.md` a decisão entre corrigir e desativar.
+- [x] 3.2 Se houver fluxo público reproduzível, atualizar `src/noveflix/` e a spec `noveflix-provider` com o novo caminho, cobrir capítulo dentro/fora da faixa, ausência e falha em `test/noveflix.test.js` e executar um caso positivo de temporada 1 antes de adicionar `@healthCheck`.
+- [x] 3.3 Não aplicável: o fluxo público de liberação foi reproduzido e o caminho de correção de 3.2 foi adotado.
 - [ ] 3.4 Commitar a decisão validada do NoveFlix antes de iniciar a seção 4: correção (`src/noveflix/`, fixtures, `test/noveflix.test.js`, spec `noveflix-provider`, tag `@healthCheck` quando houver caso positivo) ou desativação (`src/manifest.json`, `providers.md`, `design.md`), com pacotes gerados e a atualização de `docs/provider-investigation.md` no mesmo commit `feat(noveflix): ...` ou `chore(noveflix): ...`, com `OpenSpec: investigate-unreferenced-providers` no corpo.
 
 ## 4. EmbedMovies, RedeFlix e Donghuanosekai

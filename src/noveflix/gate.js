@@ -10,6 +10,10 @@ const CHAPTER_TEMPLATE = /originalUrl\s*=\s*`([^`]*\/video\/[A-Za-z0-9]+-)\$\{ch
 const REDIRECT_BASE = /finalUrl\s*=\s*`([^`]*)\$\{encodedUrl\}/;
 const MP4_URL = /MP4_URL\s*=\s*["']([^"']*stream\.php\?[^"']*)["']/;
 const STREAM_URL = /(https?:\/\/[^"'\s]+\/stream\.php\?[^"'\s]+)/;
+const RELEASE_TOKEN = /name=["']token["']\s+value=["']([^"']+)["']/i;
+const RELEASE_ISSUED = /name=["']issued["']\s+value=["']([^"']+)["']/i;
+const RELEASE_PAGE = /name=["']admin_bypass["']/i;
+const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded; charset=UTF-8';
 const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
 
 /**
@@ -79,18 +83,21 @@ export async function fetchGate(redirectUrl, referer) {
  */
 export function extractSafelink(html, gateUrl) {
   const $ = loadHtml(html);
-  let src = $('#player-iframe').attr('data-src');
-  if (typeof src !== 'string' || src.trim() === '') {
+  let src = '';
+  const primary = $('#player-iframe');
+  if (primary.length > 0) src = frameSource(primary);
+  if (!src.includes('safelink_redirect')) {
+    src = '';
     const frames = $('iframe');
     for (let index = 0; index < frames.length; index += 1) {
-      const candidate = frames.eq(index).attr('data-src');
-      if (typeof candidate === 'string' && candidate.includes('safelink_redirect')) {
+      const candidate = frameSource(frames.eq(index));
+      if (candidate.includes('safelink_redirect')) {
         src = candidate;
         break;
       }
     }
   }
-  if (typeof src !== 'string' || src.trim() === '') {
+  if (src.trim() === '') {
     throw new Error(`Gate fora do esquema em ${gateUrl}: iframe com safelink_redirect ausente`);
   }
   const decoded = src.trim().replace(/&amp;/g, '&');
@@ -99,6 +106,19 @@ export function extractSafelink(html, gateUrl) {
     throw new Error(`Gate com safelink fora de HTTP(S): ${decoded}`);
   }
   return url.href;
+}
+
+/**
+ * Endereço do iframe: `data-src` é o campo antigo; `src` é o campo atual do gate.
+ * @param {object} element - Elemento do cheerio.
+ * @returns {string} Endereço publicado ou string vazia.
+ */
+function frameSource(element) {
+  for (const attribute of ['data-src', 'src']) {
+    const value = element.attr(attribute);
+    if (typeof value === 'string' && value.trim() !== '') return value;
+  }
+  return '';
 }
 
 /**
@@ -132,16 +152,70 @@ export async function followSafelink(safelinkUrl, referer) {
  * @throws {Error} Se a página não publicar `stream.php`.
  */
 export async function fetchStreamUrl(videoUrl, referer) {
-  const page = await fetchPage(videoUrl, { headers: { Referer: referer } });
+  const page = await openVideoPage(videoUrl, referer);
   const match = MP4_URL.exec(page.text) || STREAM_URL.exec(page.text);
   if (match === null) {
-    throw new Error(`Página de vídeo sem stream.php em ${videoUrl}`);
+    throw new Error(`Página de vídeo sem stream.php em ${page.url}`);
   }
   const url = new URL(match[1], page.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error(`stream.php fora de HTTP(S) em ${videoUrl}`);
+    throw new Error(`stream.php fora de HTTP(S) em ${page.url}`);
   }
   return url.href;
+}
+
+/**
+ * Abre a página de vídeo e, quando a fonte publica a liberação intermediária, envia o formulário
+ * público e segue o redirecionamento até a página com `stream.php`.
+ * @param {string} videoUrl - URL do capítulo publicada pela `safelink`.
+ * @param {string} referer - URL da `safelink`.
+ * @returns {Promise<{ url: string, text: string }>} Página final de vídeo.
+ * @throws {Error} Em falha de rede, HTTP fora de 2xx ou liberação sem token/Location.
+ */
+async function openVideoPage(videoUrl, referer) {
+  const page = await fetchPage(videoUrl, { headers: { Referer: referer } });
+  if (!isReleasePage(page.text)) return page;
+  const releasedUrl = await submitRelease(page.text, page.url);
+  return fetchPage(releasedUrl, { headers: { Referer: page.url } });
+}
+
+/**
+ * Indica se o HTML é a página de liberação com o formulário público.
+ * @param {string} html - HTML recebido.
+ * @returns {boolean} `true` quando o formulário traz `admin_bypass`.
+ */
+function isReleasePage(html) {
+  return RELEASE_PAGE.test(html);
+}
+
+/**
+ * Envia o formulário de liberação com o mesmo `admin_bypass=0` que a página usa e lê o
+ * redirecionamento para a página do vídeo.
+ * @param {string} html - HTML da liberação.
+ * @param {string} releaseUrl - URL da liberação, também usada como `Referer`.
+ * @returns {Promise<string>} URL do capítulo liberado.
+ * @throws {Error} Se faltar token/issued, a resposta não for 3xx ou não trouxer `Location`.
+ */
+async function submitRelease(html, releaseUrl) {
+  const token = RELEASE_TOKEN.exec(html)?.[1];
+  const issued = RELEASE_ISSUED.exec(html)?.[1];
+  if (!token || !issued) throw new Error(`Página de liberação sem token ou issued em ${releaseUrl}`);
+  const response = await fetch(releaseUrl, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: {
+      ...HEADER_PROFILES.page,
+      'Content-Type': FORM_CONTENT_TYPE,
+      Referer: releaseUrl,
+    },
+    body: new URLSearchParams({ token, issued, admin_bypass: '0' }).toString(),
+  });
+  if (!REDIRECT_STATUSES.includes(response.status)) {
+    throw new Error(`Liberação respondeu HTTP ${response.status} sem redirecionar`);
+  }
+  const location = response.headers.get('location');
+  if (!location) throw new Error(`Liberação respondeu HTTP ${response.status} sem Location`);
+  return new URL(location, releaseUrl).href;
 }
 
 /**
