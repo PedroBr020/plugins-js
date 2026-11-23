@@ -34,8 +34,8 @@
 
 ## 6. Validação final
 
-- [ ] 6.1 Rodar `openspec validate remover-provedores-inviaveis --strict` e confirmar que passa com as quatro deltas.
-- [ ] 6.2 Rodar `npm run build:min`, `npm run lint` e `npm test` e confirmar `git status` limpo; conferir que o manifest tem 54 provedores, todos com `enabled: true`.
+- [x] 6.1 Rodar `openspec validate remover-provedores-inviaveis --strict` e confirmar que passa com as quatro deltas.
+- [x] 6.2 Rodar `npm run build:min`, `npm run lint` e `npm test` e confirmar `git status` limpo; conferir que o manifest tem 54 provedores, todos com `enabled: true`.
 
 ## Workflow follow-up
 

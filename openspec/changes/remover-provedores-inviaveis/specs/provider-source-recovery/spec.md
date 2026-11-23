@@ -68,10 +68,10 @@ Quando a fonte continuar pública e utilizável, o provedor SHALL ser atualizado
 
 Provedor sem fonte utilizável SHALL ser removido do repositório e registrado em `rejected-providers.md`, com categoria, motivo, data, critério de reavaliação e a referência `Removido após o commit`. `providers.md` SHALL refletir a remoção.
 
-#### Scenario: Fonte temporariamente indisponível
+#### Scenario: Provedor desativado
 
 - **WHEN** a fonte segue indisponível ao fim do ciclo, mesmo que possa voltar
-- **THEN** a entrada sai do manifest e é registrada em `rejected-providers.md`, com critério de reavaliação que descreve a volta da origem.
+- **THEN** nenhuma entrada fica com `enabled: false`: a entrada sai do manifest e é registrada em `rejected-providers.md`, com critério de reavaliação que descreve a volta da origem.
 
 #### Scenario: Provedor rejeitado
 
