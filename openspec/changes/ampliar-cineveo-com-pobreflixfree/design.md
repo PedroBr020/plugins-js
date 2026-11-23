@@ -124,6 +124,7 @@ Rollback: reverter a base e o fallback no código, a versão/descrição do mani
 4. `node build.js cineveo` gera o arquivo base e as variantes `gdrive` e `prism`.
 5. `npm run build:min` e `npm run test:online -- --provider cineveo` registram a evidência do pacote final em `providers.md`.
 6. Nenhuma fixture, log, relatório ou documentação contém URL de mídia, token, cookie ou hash de arquivo.
+7. Rodada online de 23/11/2026 no pacote `prism/all/all/all`: status **Estável**, movie 5/5 e tv 4/5, com um caso `Sem resultado` em série (TMDB 223911) e nenhuma falha. `providers.md` foi atualizado pela própria rodada; o relatório sanitizado fica em `test/artifacts/online/2026-11-23T22-22-50-332Z-cineveo-6af0ca26-844d/result.json`.
 
 ## Open Questions
 

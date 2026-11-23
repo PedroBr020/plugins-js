@@ -2,8 +2,9 @@
  * Extração do Cineveo: detalhe por ID do TMDB, seleção do episódio e montagem dos streams.
  *
  * Filme usa `servers.dub[]`/`servers.leg[]` do próprio detalhe. Série usa a lista `episodes[]` para
- * confirmar o par pedido e lê os servidores do JSON `initialEpisodeData` da página do episódio.
- * Cada servidor é uma opção independente; a falha de uma não derruba as demais.
+ * confirmar o par pedido e lê os servidores do JSON `initialEpisodeData` da página do episódio na
+ * base principal ou do `episodeDetails` da API do espelho. Cada servidor é uma opção independente; a
+ * falha de uma não derruba as demais.
  */
 
 import { FORMATTER } from '../_blocks/custom-formatter/index.mjs';
@@ -12,13 +13,15 @@ import { LANGUAGE } from '../_blocks/language-discovery/index.mjs';
 import { buildStream } from '../_blocks/stream-build/index.mjs';
 import {
   AUDIO_GROUPS,
+  CATALOGS,
   DETAIL_TYPE,
   DOCUMENTED_NOT_FOUND,
   EPISODE_DATA,
+  EPISODE_SOURCE,
   PROVIDER_NAME,
-  SITE_URL,
   STREAM_TYPES,
   detailUrl,
+  episodeDetailsUrl,
   episodePageUrl,
 } from './site.js';
 
@@ -40,35 +43,78 @@ import {
  */
 
 /**
- * Localiza o pedido no Cineveo e devolve os streams ainda não ordenados.
+ * Localiza o pedido nas bases do catálogo e devolve os streams ainda não ordenados.
+ *
+ * A base principal é a primeira escolha. Sucesso ou ausência encerram a resolução; só a falha
+ * dispara o espelho do mesmo catálogo. Quando as duas bases falham, o erro agregado sobe com a
+ * causa de cada uma.
  * @param {StreamRequest} request - Valores que o app passou para `getStreams`.
  * @returns {Promise<object[]>} Streams encontrados; vazio quando a fonte não tem o título ou o episódio.
- * @throws {Error} Em falha de rede, HTTP, JSON, identidade ou estrutura da fonte.
+ * @throws {Error} Em falha de rede, HTTP, JSON, identidade ou estrutura das duas bases.
  */
 export async function extractStreams(request) {
   validateRequest(request);
-  const type = DETAIL_TYPE[request.mediaType];
   const id = String(request.tmdbId).trim();
+  const [primary, mirror] = CATALOGS;
+
+  let primaryFailure;
+  try {
+    const result = await resolveCatalog(primary, request, id);
+    return result.status === 'ok' ? result.streams : [];
+  } catch (error) {
+    primaryFailure = error;
+  }
+
+  const primaryCause = sanitizeMessage(primaryFailure.message);
+  try {
+    const result = await resolveCatalog(mirror, request, id);
+    console.warn(`[${PROVIDER_NAME}] Base principal descartada: ${primaryCause}`);
+    return result.status === 'ok' ? result.streams : [];
+  } catch (error) {
+    request.stage = 'Bases';
+    throw new Error(
+      `Base principal: ${primaryCause}; base secundária: ${sanitizeMessage(error.message)}`,
+      { cause: error },
+    );
+  }
+}
+
+/**
+ * Resolve o pedido em uma base do catálogo.
+ * @param {object} catalog - Entrada de `CATALOGS` com `base` e `episodeSource`.
+ * @param {StreamRequest} request - Pedido validado.
+ * @param {string} id - ID do TMDB já validado.
+ * @returns {Promise<{status: 'ok', streams: object[]}|{status: 'absent'}>} Resultado da base.
+ * @throws {Error} Em falha de rede, HTTP, JSON, identidade, estrutura ou resolução das opções.
+ */
+async function resolveCatalog(catalog, request, id) {
+  const type = DETAIL_TYPE[request.mediaType];
 
   request.stage = 'Detalhe';
-  const detail = await fetchDetail(type, id);
-  if (detail === null) return [];
+  const detail = await fetchDetail(catalog.base, type, id);
+  if (detail === null) return { status: 'absent' };
 
   if (type === 'movie') {
     request.stage = 'Servidores';
-    return collectStreams(readServerEntries(detail.servers), movieContext(detail.item));
+    return collectCatalogStreams(detail.servers, movieContext(detail.item, catalog.base));
   }
 
   const episode = selectEpisode(detail, request);
-  if (episode === null) return [];
+  if (episode === null) return { status: 'absent' };
 
   request.stage = 'Episódio';
-  const page = await fetchEpisodePage(detail.item, request);
-  const pageData = readEpisodeData(page, id, request);
-  if (pageData === null) return [];
+  if (catalog.episodeSource === EPISODE_SOURCE.episodeDetails) {
+    const data = await fetchEpisodeDetails(catalog.base, id, request);
+    if (data === null) return { status: 'absent' };
+    request.stage = 'Servidores';
+    return collectCatalogStreams(data.servers, seriesContext(detail.item, request, catalog.base));
+  }
 
+  const page = await fetchEpisodePage(catalog.base, detail.item, request);
+  const pageData = readEpisodeData(page, id, request);
+  if (pageData === null) return { status: 'absent' };
   request.stage = 'Servidores';
-  return collectStreams(readServerEntries(pageData.servers), seriesContext(detail.item, request, page.url));
+  return collectCatalogStreams(pageData.servers, seriesContext(detail.item, request, page.url));
 }
 
 /**
@@ -94,21 +140,44 @@ function validateRequest(request) {
 
 /**
  * Consulta o detalhe e trata o 404 documentado da fonte como ausência.
+ * @param {string} base - Origem da base consultada.
  * @param {string} type - Tipo da API (`movie` ou `series`).
  * @param {string} id - ID do TMDB validado.
  * @returns {Promise<object|null>} Detalhe validado ou null quando a fonte não tem o título.
- * @throws {Error} Em HTTP inesperado, JSON inválido ou identidade divergente.
+ * @throws {Error} Em HTTP inesperado, JSON inválido, origem externa ou identidade divergente.
  */
-async function fetchDetail(type, id) {
-  const url = detailUrl(type, id);
+async function fetchDetail(base, type, id) {
+  const url = detailUrl(type, id, base);
   // fetchJson lança em 404 antes de o corpo ser lido; o 404 documentado só é ausência pelo corpo.
   const response = await fetch(url, { headers: HEADER_PROFILES.api });
+  assertBaseOrigin(response.url, base, 'Detalhe');
   const body = await response.text();
   if (response.status === 404 && isDocumentedNotFound(response, body)) return null;
   if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status} em ${url}`);
   const detail = parseJson(body, url);
   validateIdentity(detail, type, id, url);
   return detail;
+}
+
+/**
+ * Exige HTTPS e a mesma origem da base consultada na URL final da resposta.
+ * @param {string} url - URL final informada pelo `fetch` ou pela página.
+ * @param {string} base - Origem aprovada da base consultada.
+ * @param {string} stage - Etapa usada na mensagem de erro.
+ * @returns {void}
+ * @throws {Error} Se a URL final faltar, não for HTTPS ou sair da origem da base.
+ */
+function assertBaseOrigin(url, base, stage) {
+  const expected = new URL(base);
+  let actual;
+  try {
+    actual = new URL(String(url));
+  } catch (error) {
+    throw new Error(`${stage}: URL final inválida em ${String(url)}`, { cause: error });
+  }
+  if (expected.protocol !== 'https:' || actual.protocol !== 'https:' || actual.origin !== expected.origin) {
+    throw new Error(`${stage}: origem final fora da base aprovada em ${String(url)} (esperado ${expected.origin})`);
+  }
 }
 
 /**
@@ -192,14 +261,35 @@ function selectEpisode(detail, request) {
 }
 
 /**
- * Abre a página do episódio no padrão publicado pela fonte.
+ * Abre a página do episódio no padrão publicado pela base principal.
+ * @param {string} base - Origem da base consultada.
  * @param {object} item - Item da série no detalhe.
  * @param {StreamRequest} request - Pedido com temporada e episódio válidos.
  * @returns {Promise<{url: string, text: string}>} URL final e HTML da página.
- * @throws {Error} Se o slug faltar ou a página não responder 2xx.
+ * @throws {Error} Se o slug faltar, a página não responder 2xx ou a URL final sair da base.
  */
-async function fetchEpisodePage(item, request) {
-  return fetchPage(episodePageUrl(item.slug, request.season, request.episode));
+async function fetchEpisodePage(base, item, request) {
+  const page = await fetchPage(episodePageUrl(item.slug, request.season, request.episode, base));
+  assertBaseOrigin(page.url, base, 'Episódio');
+  return page;
+}
+
+/**
+ * Consulta o episódio pelo `episodeDetails` da base secundária.
+ * @param {string} base - Origem da base consultada.
+ * @param {string} id - ID do TMDB pedido.
+ * @param {StreamRequest} request - Pedido com temporada e episódio válidos.
+ * @returns {Promise<object|null>} Dados do episódio ou null quando a fonte não tem o par.
+ * @throws {Error} Em HTTP inesperado, JSON inválido, origem externa ou estrutura divergente.
+ */
+async function fetchEpisodeDetails(base, id, request) {
+  const url = episodeDetailsUrl(id, request.season, request.episode, base);
+  const response = await fetch(url, { headers: HEADER_PROFILES.api });
+  assertBaseOrigin(response.url, base, 'Episódio');
+  const body = await response.text();
+  if (response.status === 404 && isDocumentedNotFound(response, body)) return null;
+  if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status} em ${url}`);
+  return readEpisodeDetails(parseJson(body, url), id, request, url);
 }
 
 /**
@@ -222,6 +312,33 @@ function readEpisodeData(page, id, request) {
   const { season, episode } = data.episode;
   if (!Number.isInteger(season) || !Number.isInteger(episode)) {
     throw new Error(`Coordenada inválida em initialEpisodeData de ${page.url}`);
+  }
+  if (season !== request.season || episode !== request.episode) return null;
+  return data;
+}
+
+/**
+ * Lê o JSON do `episodeDetails` do espelho e confere identidade e coordenada.
+ * @param {*} data - Resposta interpretada.
+ * @param {string} id - ID do TMDB pedido.
+ * @param {StreamRequest} request - Pedido com temporada e episódio válidos.
+ * @param {string} url - URL consultada, para a mensagem de erro.
+ * @returns {object|null} Dados do episódio ou null quando a resposta mostra outra coordenada.
+ * @throws {Error} Se a estrutura faltar, o tipo divergir ou a coordenada for ilegível.
+ */
+function readEpisodeDetails(data, id, request, url) {
+  if (!isPlainObject(data)) throw new Error(`Episódio inválido em ${url}: esperado objeto`);
+  if (data.type !== 'series') {
+    throw new Error(`Tipo divergente em ${url}: esperado "series", recebido "${String(data.type)}"`);
+  }
+  if (!isPlainObject(data.series)) throw new Error(`Série ausente em ${url}`);
+  if (String(data.series.tmdb_id) !== id) {
+    throw new Error(`tmdb_id divergente em ${url}: esperado ${id}, recebido ${String(data.series.tmdb_id)}`);
+  }
+  if (!isPlainObject(data.episode)) throw new Error(`Episódio ausente em ${url}`);
+  const { season, episode } = data.episode;
+  if (!Number.isInteger(season) || !Number.isInteger(episode)) {
+    throw new Error(`Coordenada inválida em ${url}`);
   }
   if (season !== request.season || episode !== request.episode) return null;
   return data;
@@ -252,6 +369,19 @@ function readServerEntries(servers) {
     list.forEach((server, index) => entries.push({ server, language, group: key, index }));
   }
   return entries;
+}
+
+/**
+ * Lê os servidores publicados e monta os streams da base.
+ * @param {*} servers - Valor do campo `servers`.
+ * @param {object} context - Item, episódio, base das URLs relativas e ordem dos campos de endereço.
+ * @returns {{status: 'ok', streams: object[]}|{status: 'absent'}} Resultado da base.
+ * @throws {Error} Se `servers` for inválido ou nenhuma opção produzir stream e alguma falhar.
+ */
+function collectCatalogStreams(servers, context) {
+  const entries = readServerEntries(servers);
+  if (entries.length === 0) return { status: 'absent' };
+  return { status: 'ok', streams: collectStreams(entries, context) };
 }
 
 /**
@@ -349,24 +479,25 @@ function optionLabel(entry) {
 /**
  * Detalhes do formatador para filme.
  * @param {object} item - Item do detalhe.
+ * @param {string} baseUrl - Origem da base que respondeu ao detalhe.
  * @returns {object} Valor do campo `format` de `buildStream`.
  */
-function movieContext(item) {
-  return { item, episode: null, baseUrl: SITE_URL, addressOrder: ['url', 'download'] };
+function movieContext(item, baseUrl) {
+  return { item, episode: null, baseUrl, addressOrder: ['url', 'download'] };
 }
 
 /**
  * Detalhes do formatador e base das URLs para série.
  * @param {object} item - Item da série no detalhe.
  * @param {StreamRequest} request - Pedido com temporada e episódio válidos.
- * @param {string} pageUrl - URL final da página do episódio.
+ * @param {string} baseUrl - URL final da página do episódio ou origem da base do `episodeDetails`.
  * @returns {object} Contexto de montagem dos streams.
  */
-function seriesContext(item, request, pageUrl) {
+function seriesContext(item, request, baseUrl) {
   return {
     item,
     episode: { season: request.season, episode: request.episode },
-    baseUrl: pageUrl,
+    baseUrl,
     addressOrder: ['download', 'url'],
   };
 }
@@ -419,11 +550,14 @@ function dedupeStreams(streams) {
 /**
  * Remove URL e hash longos das mensagens de log e das causas agregadas.
  * @param {string} message - Mensagem bruta.
- * @returns {string} Mensagem saneada.
+ * @returns {string} Mensagem saneada, preservando a pontuação que separa a URL do texto.
  */
 function sanitizeMessage(message) {
   return String(message)
-    .replace(/https?:\/\/\S+/gi, '[url]')
+    .replace(/https?:\/\/\S+/gi, (match) => {
+      const trailing = match.match(/[)\],;.!?:]+$/)?.[0] ?? '';
+      return `[url]${trailing}`;
+    })
     .replace(/\b[a-f0-9]{32,}\b/gi, '[hash]');
 }
 

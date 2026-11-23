@@ -676,8 +676,8 @@
     {
       "id": "cineveo",
       "name": "Cineveo",
-      "description": "Filmes e séries em MP4 do catálogo Cineveo, consultados pelo ID do TMDB e dublados ou legendados conforme os grupos de áudio publicados pela fonte.",
-      "version": "1.0.0",
+      "description": "Filmes e séries em MP4 do catálogo Cineveo, consultados pelo ID do TMDB e dublados ou legendados conforme os grupos de áudio publicados pela fonte, com o espelho Pobreflix Free quando a base principal falha.",
+      "version": "1.1.0",
       "author": "nathanael540",
       "supportedTypes": ["movie", "tv"],
       "filename": "providers/cineveo.js",

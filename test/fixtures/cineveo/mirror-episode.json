@@ -1,0 +1,38 @@
+{
+  "type": "series",
+  "series": {
+    "id": 1396,
+    "tmdb_id": 1396,
+    "slug": "breaking-bad-3m68r",
+    "name": "Breaking Bad",
+    "year": "2008"
+  },
+  "episode": {
+    "id": 943931,
+    "season": 1,
+    "episode": 1,
+    "title": "Piloto"
+  },
+  "servers": {
+    "dub": [
+      {
+        "id": "r2-dub",
+        "name": "R2 Dublado",
+        "quality": "1080p",
+        "type": "mp4",
+        "audio": "dub",
+        "download": "/api?action=episodeDownload&episode_id=943931&audio=dub&server=mirror"
+      }
+    ],
+    "leg": [
+      {
+        "id": "r2-leg",
+        "name": "R2 Legendado",
+        "quality": "720p",
+        "type": "mp4",
+        "audio": "leg",
+        "url": "https://media.example/pobreflixfree/breaking-bad-s01e01-legendado-720p.mp4"
+      }
+    ]
+  }
+}

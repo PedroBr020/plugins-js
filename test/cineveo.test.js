@@ -7,7 +7,9 @@ const { buildProvider } = require('../build.js');
 const { createTempDir } = require('./support/temp-dir');
 
 const BASE = 'https://cineveo.cfd';
+const MIRROR = 'https://www.pobreflixfree.homes';
 const MOVIE_ID = '502356';
+const MIRROR_MOVIE_ID = '605';
 const SERIES_ID = '1396';
 const MIXED_ID = '96162';
 
@@ -78,6 +80,25 @@ function library(url) {
   if (url.pathname === '/series/breaking-bad-3m68r-t1-ep1.html') return html(fixture('episode-breaking-bad.html'));
   if (url.pathname === '/series/itaewon-class-legendado-t1-ep1.html') return html(fixture('episode-itaewon.html'));
   throw new Error(`Requisição inesperada: ${url.href}`);
+}
+
+const isHost = (url, base) => url.origin === new URL(base).origin;
+
+function mirrorLibrary(url) {
+  if (url.pathname === '/api') {
+    const action = url.searchParams.get('action');
+    const type = url.searchParams.get('type');
+    const id = url.searchParams.get('id');
+    if (action === 'details' && type === 'movie' && id === MIRROR_MOVIE_ID) return jsonText(fixture('mirror-movie.json'));
+    if (action === 'details' && type === 'series' && id === SERIES_ID) return jsonText(fixture('series-breaking-bad.json'));
+    if (action === 'episodeDetails' && id === SERIES_ID) return jsonText(fixture('mirror-episode.json'));
+    if (action === 'details' || action === 'episodeDetails') return { status: 404, ...html(fixture('404.html')) };
+  }
+  throw new Error(`Requisição inesperada no espelho: ${url.href}`);
+}
+
+function failingPrincipal(handler) {
+  return (url) => (isHost(url, BASE) ? { status: 500, text: 'erro' } : handler(url));
 }
 
 function movieServer(overrides = {}) {
@@ -244,13 +265,10 @@ test('todas as opções falham e o erro agregado sobe para a fronteira', async (
   });
   const app = runtime(() => json(detail));
   assert.deepEqual(await app.getStreams('550', 'movie', null, null), []);
-  assert.equal(messages(app, 'warn').length, 2);
-  const errors = messages(app, 'error');
-  assert.equal(errors.length, 1);
-  assert.match(
-    errors[0],
-    /^\[Cineveo\] Servidores: Todas as opções falharam: \[dub: Quebrado 1: servidor sem "url" nem "download"; dub: Quebrado 2: servidor sem "url" nem "download"\]$/,
-  );
+  assert.equal(messages(app, 'warn').length, 4);
+  assert.deepEqual(messages(app, 'error'), [
+    '[Cineveo] Bases: Base principal: Todas as opções falharam: [dub: Quebrado 1: servidor sem "url" nem "download"; dub: Quebrado 2: servidor sem "url" nem "download"]; base secundária: Todas as opções falharam: [dub: Quebrado 1: servidor sem "url" nem "download"; dub: Quebrado 2: servidor sem "url" nem "download"]',
+  ]);
 });
 
 test('detalhe sem servidores é ausência sem erro', async () => {
@@ -268,26 +286,41 @@ test('404 documentado é ausência; 404 sem o corpo e JSON inválido são falhas
 
   const unexpected = runtime(() => ({ status: 404, ...html('<html><title>Not Found</title></html>') }));
   assert.deepEqual(await unexpected.getStreams('550', 'movie', null, null), []);
-  assert.match(messages(unexpected, 'error')[0], /^\[Cineveo\] Detalhe: HTTP 404 em https:\/\/cineveo\.cfd\/api\?/);
+  assert.equal(
+    messages(unexpected, 'error')[0],
+    '[Cineveo] Bases: Base principal: HTTP 404 em [url]; base secundária: HTTP 404 em [url]',
+  );
 
   const invalid = runtime(() => jsonText('<!doctype html>'));
   assert.deepEqual(await invalid.getStreams('550', 'movie', null, null), []);
-  assert.match(messages(invalid, 'error')[0], /^\[Cineveo\] Detalhe: Resposta não é JSON válido em https:\/\/cineveo\.cfd\/api\?/);
+  assert.match(
+    messages(invalid, 'error')[0],
+    /^\[Cineveo\] Bases: Base principal: Resposta não é JSON válido em \[url\]/,
+  );
 
   const serverError = runtime(() => ({ status: 500, text: 'erro' }));
   assert.deepEqual(await serverError.getStreams('550', 'movie', null, null), []);
-  assert.match(messages(serverError, 'error')[0], /^\[Cineveo\] Detalhe: HTTP 500 em/);
+  assert.equal(
+    messages(serverError, 'error')[0],
+    '[Cineveo] Bases: Base principal: HTTP 500 em [url]; base secundária: HTTP 500 em [url]',
+  );
 });
 
 test('tipo ou identificador divergente é falha de estrutura', async () => {
   const detail = movieDetail({});
   const wrongType = runtime(() => json({ ...detail, type: 'series' }));
   assert.deepEqual(await wrongType.getStreams('550', 'movie', null, null), []);
-  assert.match(messages(wrongType, 'error')[0], /^\[Cineveo\] Detalhe: Tipo divergente em .*: esperado "movie", recebido "series"$/);
+  assert.equal(
+    messages(wrongType, 'error')[0],
+    '[Cineveo] Bases: Base principal: Tipo divergente em [url]: esperado "movie", recebido "series"; base secundária: Tipo divergente em [url]: esperado "movie", recebido "series"',
+  );
 
   const wrongId = runtime(() => json({ ...detail, item: { ...detail.item, tmdb_id: 551 } }));
   assert.deepEqual(await wrongId.getStreams('550', 'movie', null, null), []);
-  assert.match(messages(wrongId, 'error')[0], /^\[Cineveo\] Detalhe: tmdb_id divergente em .*: esperado 550, recebido 551$/);
+  assert.equal(
+    messages(wrongId, 'error')[0],
+    '[Cineveo] Bases: Base principal: tmdb_id divergente em [url]: esperado 550, recebido 551; base secundária: tmdb_id divergente em [url]: esperado 550, recebido 551',
+  );
 });
 
 test('série lê o episódio disponível e monta os streams da página', async () => {
@@ -359,7 +392,10 @@ test('página sem bloco é falha; coordenada divergente é ausência; série div
     return html('<html><body>sem dados</body></html>');
   });
   assert.deepEqual(await missing.getStreams(SERIES_ID, 'tv', 1, 1), []);
-  assert.match(messages(missing, 'error')[0], /^\[Cineveo\] Episódio: Bloco "initialEpisodeData" ausente em /);
+  assert.equal(
+    messages(missing, 'error')[0],
+    '[Cineveo] Bases: Base principal: Bloco "initialEpisodeData" ausente em [url]; base secundária: Série ausente em [url]',
+  );
 
   const divergent = runtime((url) => {
     if (url.pathname === '/api') return jsonText(fixture('series-breaking-bad.json'));
@@ -383,7 +419,10 @@ test('página sem bloco é falha; coordenada divergente é ausência; série div
     }));
   });
   assert.deepEqual(await otherSeries.getStreams(SERIES_ID, 'tv', 1, 1), []);
-  assert.match(messages(otherSeries, 'error')[0], /^\[Cineveo\] Episódio: tmdb_id divergente em /);
+  assert.equal(
+    messages(otherSeries, 'error')[0],
+    '[Cineveo] Bases: Base principal: tmdb_id divergente em [url]: esperado 1396, recebido 999; base secundária: Série ausente em [url]',
+  );
 });
 
 test('tipo não suportado é triagem com aviso e não derruba as demais opções', async () => {
@@ -410,13 +449,180 @@ test('tipo não suportado é triagem com aviso e não derruba as demais opções
 test('estrutura inesperada na fonte é falha explícita', async () => {
   const badServers = runtime(() => json(movieDetail([])));
   assert.deepEqual(await badServers.getStreams('550', 'movie', null, null), []);
-  assert.match(messages(badServers, 'error')[0], /^\[Cineveo\] Servidores: Campo "servers" inválido/);
+  assert.equal(
+    messages(badServers, 'error')[0],
+    '[Cineveo] Bases: Base principal: Campo "servers" inválido: esperado objeto; base secundária: Campo "servers" inválido: esperado objeto',
+  );
 
   const badGroup = runtime(() => json(movieDetail({ dub: 'servidor' })));
   assert.deepEqual(await badGroup.getStreams('550', 'movie', null, null), []);
-  assert.match(messages(badGroup, 'error')[0], /^\[Cineveo\] Servidores: Grupo de áudio "dub" inválido/);
+  assert.match(messages(badGroup, 'error')[0], /^\[Cineveo\] Bases: Base principal: Grupo de áudio "dub" inválido/);
 
   const badEpisodes = runtime(() => json(seriesDetail({ episodes: undefined })));
   assert.deepEqual(await badEpisodes.getStreams(SERIES_ID, 'tv', 1, 1), []);
-  assert.match(messages(badEpisodes, 'error')[0], /^\[Cineveo\] Detalhe: Campo "episodes" ausente ou inválido/);
+  assert.match(messages(badEpisodes, 'error')[0], /^\[Cineveo\] Bases: Base principal: Campo "episodes" ausente ou inválido/);
+});
+
+test('falha da base principal consulta o espelho de filme e registra a causa saneada', async () => {
+  const app = runtime(failingPrincipal(mirrorLibrary));
+  const streams = await app.getStreams(MIRROR_MOVIE_ID, 'movie', null, null);
+  assert.equal(messages(app, 'error').length, 0, messages(app, 'error').join('\n'));
+  assert.deepEqual(streams.map((stream) => [stream.quality, stream.language]), [
+    ['1080p', 'Dublado'],
+    ['1080p', 'Legendado'],
+  ]);
+  assert.deepEqual(streams.map((stream) => stream.url), [
+    'https://media.example/pobreflixfree/matrix-revolutions-dublado-1080p.mp4',
+    'https://media.example/pobreflixfree/matrix-revolutions-legendado-1080p.mp4',
+  ]);
+  assert.deepEqual(app.calls.map((call) => new URL(call.url).host), ['cineveo.cfd', 'www.pobreflixfree.homes']);
+  assert.equal(app.calls[1].url, `${MIRROR}/api?action=details&type=movie&id=${MIRROR_MOVIE_ID}`);
+  assert.deepEqual(messages(app, 'warn'), ['[Cineveo] Base principal descartada: HTTP 500 em [url]']);
+  assert.doesNotMatch(messages(app, 'warn')[0], /https?:\/\/|token=/i);
+});
+
+test('série do espelho usa episodeDetails e resolve download relativo contra o espelho', async () => {
+  const app = runtime(failingPrincipal(mirrorLibrary));
+  const streams = await app.getStreams(SERIES_ID, 'tv', 1, 1);
+  assert.equal(messages(app, 'error').length, 0, messages(app, 'error').join('\n'));
+  assert.deepEqual(streams.map((stream) => [stream.quality, stream.language]), [
+    ['1080p', 'Dublado'],
+    ['720p', 'Legendado'],
+  ]);
+  assert.deepEqual(streams.map((stream) => stream.url), [
+    `${MIRROR}/api?action=episodeDownload&episode_id=943931&audio=dub&server=mirror`,
+    'https://media.example/pobreflixfree/breaking-bad-s01e01-legendado-720p.mp4',
+  ]);
+  assert.deepEqual(app.calls.map((call) => new URL(call.url).host), [
+    'cineveo.cfd',
+    'www.pobreflixfree.homes',
+    'www.pobreflixfree.homes',
+  ]);
+  assert.equal(app.calls[2].url, `${MIRROR}/api?action=episodeDetails&id=${SERIES_ID}&season=1&episode=1`);
+  assert.equal(messages(app, 'warn').length, 1);
+});
+
+test('episodeDetails sem servidores ou com 404 documentado é ausência no espelho', async () => {
+  const empty = runtime(failingPrincipal((url) => {
+    if (url.searchParams.get('action') === 'details') return jsonText(fixture('series-breaking-bad.json'));
+    return json({
+      type: 'series',
+      series: { tmdb_id: 1396 },
+      episode: { season: 1, episode: 1 },
+      servers: {},
+    });
+  }));
+  assert.deepEqual(await empty.getStreams(SERIES_ID, 'tv', 1, 1), []);
+  assert.equal(messages(empty, 'error').length, 0);
+  assert.deepEqual(messages(empty, 'warn'), ['[Cineveo] Base principal descartada: HTTP 500 em [url]']);
+
+  const missing = runtime(failingPrincipal((url) => {
+    if (url.searchParams.get('action') === 'details') return jsonText(fixture('series-breaking-bad.json'));
+    return { status: 404, ...html(fixture('404.html')) };
+  }));
+  assert.deepEqual(await missing.getStreams(SERIES_ID, 'tv', 1, 1), []);
+  assert.equal(messages(missing, 'error').length, 0);
+  assert.deepEqual(messages(missing, 'warn'), ['[Cineveo] Base principal descartada: HTTP 500 em [url]']);
+});
+
+test('episodeDetails com estrutura incompleta falha a base; coordenada divergente é ausência', async () => {
+  const payload = () => JSON.parse(fixture('mirror-episode.json'));
+  const route = (respond) => failingPrincipal((url) => {
+    if (url.searchParams.get('action') === 'details') return jsonText(fixture('series-breaking-bad.json'));
+    return respond();
+  });
+
+  const cases = [
+    ['série ausente', (data) => { delete data.series; }, /Série ausente em \[url\]/],
+    ['episódio ausente', (data) => { delete data.episode; }, /Episódio ausente em \[url\]/],
+    ['tipo divergente', (data) => { data.type = 'movie'; }, /Tipo divergente em \[url\]: esperado "series", recebido "movie"/],
+    ['identidade divergente', (data) => { data.series.tmdb_id = 999; }, /tmdb_id divergente em \[url\]: esperado 1396, recebido 999/],
+    ['coordenada ilegível', (data) => { data.episode.season = '1'; }, /Coordenada inválida em \[url\]/],
+  ];
+  for (const [label, mutate, expected] of cases) {
+    const data = payload();
+    mutate(data);
+    const app = runtime(route(() => json(data)));
+    assert.deepEqual(await app.getStreams(SERIES_ID, 'tv', 1, 1), [], label);
+    const errors = messages(app, 'error');
+    assert.equal(errors.length, 1, label);
+    assert.match(errors[0], /^\[Cineveo\] Bases: Base principal: HTTP 500 em \[url\]; base secundária: /, label);
+    assert.match(errors[0], expected, label);
+  }
+
+  const invalid = runtime(route(() => ({ text: '<!doctype html>', headers: { 'content-type': 'application/json' } })));
+  assert.deepEqual(await invalid.getStreams(SERIES_ID, 'tv', 1, 1), []);
+  assert.match(messages(invalid, 'error')[0], /base secundária: Resposta não é JSON válido em \[url\]/);
+
+  const divergent = payload();
+  divergent.episode.season = 2;
+  const app = runtime(route(() => json(divergent)));
+  assert.deepEqual(await app.getStreams(SERIES_ID, 'tv', 1, 1), []);
+  assert.equal(messages(app, 'error').length, 0);
+  assert.equal(messages(app, 'warn').length, 1);
+});
+
+test('sucesso ou ausência da base principal não consulta o espelho', async () => {
+  const success = runtime(library);
+  const streams = await success.getStreams(MOVIE_ID, 'movie', null, null);
+  assert.ok(streams.length > 0);
+  assert.deepEqual(success.calls.map((call) => new URL(call.url).host), ['cineveo.cfd']);
+
+  const absent = runtime(library);
+  assert.deepEqual(await absent.getStreams('99999999', 'movie', null, null), []);
+  assert.deepEqual(absent.calls.map((call) => new URL(call.url).host), ['cineveo.cfd']);
+  assert.equal(absent.logs.length, 0);
+});
+
+test('todas as opções da base principal em falha consultam o espelho', async () => {
+  const detail = movieDetail({
+    dub: [{ id: 'broken', name: 'Quebrado', quality: '1080p', type: 'mp4', audio: 'dub' }],
+  });
+  detail.item.tmdb_id = Number(MIRROR_MOVIE_ID);
+  const app = runtime((url) => (isHost(url, BASE) ? json(detail) : mirrorLibrary(url)));
+  const streams = await app.getStreams(MIRROR_MOVIE_ID, 'movie', null, null);
+  assert.equal(streams.length, 2);
+  assert.equal(messages(app, 'error').length, 0);
+  assert.deepEqual(messages(app, 'warn'), [
+    '[Cineveo] Opção dub: Quebrado descartada: servidor sem "url" nem "download"',
+    '[Cineveo] Base principal descartada: Todas as opções falharam: [dub: Quebrado: servidor sem "url" nem "download"]',
+  ]);
+});
+
+test('falha das duas bases sobe o erro agregado com a causa de cada uma', async () => {
+  const app = runtime((url) => ({ status: isHost(url, BASE) ? 500 : 503, text: 'erro' }));
+  assert.deepEqual(await app.getStreams(MOVIE_ID, 'movie', null, null), []);
+  assert.deepEqual(messages(app, 'error'), [
+    '[Cineveo] Bases: Base principal: HTTP 500 em [url]; base secundária: HTTP 503 em [url]',
+  ]);
+});
+
+test('origem final externa ou sem HTTPS é falha da base', async () => {
+  const api = runtime((url) => {
+    if (isHost(url, BASE)) return { ...jsonText(fixture('mirror-movie.json')), url: 'https://external.example/api' };
+    return { status: 503, text: 'erro' };
+  });
+  assert.deepEqual(await api.getStreams(MIRROR_MOVIE_ID, 'movie', null, null), []);
+  assert.deepEqual(messages(api, 'error'), [
+    '[Cineveo] Bases: Base principal: Detalhe: origem final fora da base aprovada em [url] (esperado [url]); base secundária: HTTP 503 em [url]',
+  ]);
+
+  const insecure = runtime((url) => {
+    if (isHost(url, BASE)) {
+      return { ...jsonText(fixture('mirror-movie.json')), url: url.href.replace(/^https:/, 'http:') };
+    }
+    return { status: 503, text: 'erro' };
+  });
+  assert.deepEqual(await insecure.getStreams(MIRROR_MOVIE_ID, 'movie', null, null), []);
+  assert.match(messages(insecure, 'error')[0], /Base principal: Detalhe: origem final fora da base aprovada/);
+
+  const page = runtime((url) => {
+    if (isHost(url, BASE)) {
+      if (url.pathname === '/api') return jsonText(fixture('series-breaking-bad.json'));
+      return { ...html(fixture('episode-breaking-bad.html')), url: 'https://external.example/ep' };
+    }
+    return { status: 503, text: 'erro' };
+  });
+  assert.deepEqual(await page.getStreams(SERIES_ID, 'tv', 1, 1), []);
+  assert.match(messages(page, 'error')[0], /Base principal: Episódio: origem final fora da base aprovada/);
 });

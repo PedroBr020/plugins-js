@@ -1,0 +1,33 @@
+{
+  "type": "movie",
+  "item": {
+    "id": 12028,
+    "tmdb_id": 605,
+    "slug": "matrix-revolutions-5g343",
+    "type": "movie",
+    "name": "Matrix Revolutions",
+    "year": "2003"
+  },
+  "servers": {
+    "dub": [
+      {
+        "id": "r2-dub",
+        "name": "R2 Dublado",
+        "quality": "1080p",
+        "type": "mp4",
+        "audio": "dub",
+        "url": "https://media.example/pobreflixfree/matrix-revolutions-dublado-1080p.mp4"
+      }
+    ],
+    "leg": [
+      {
+        "id": "r2-leg",
+        "name": "R2 Legendado",
+        "quality": "1080p",
+        "type": "mp4",
+        "audio": "leg",
+        "url": "https://media.example/pobreflixfree/matrix-revolutions-legendado-1080p.mp4"
+      }
+    ]
+  }
+}
