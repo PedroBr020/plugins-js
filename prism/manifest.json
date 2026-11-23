@@ -1015,7 +1015,7 @@
         "tv"
       ],
       "filename": "providers/donghuanosekai.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "m3u8",
         "mp4"
