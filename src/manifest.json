@@ -101,7 +101,7 @@
       "author": "nathanael540",
       "supportedTypes": ["movie", "tv"],
       "filename": "providers/redeflix.js",
-      "enabled": true,
+      "enabled": false,
       "formats": ["mp4"],
       "contentLanguage": ["pt"],
       "logo": "https://www.google.com/s2/favicons?domain=redeflixapi.click&sz=128"

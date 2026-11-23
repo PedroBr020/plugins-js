@@ -154,7 +154,7 @@
         "tv"
       ],
       "filename": "providers/redeflix.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "mp4"
       ],
