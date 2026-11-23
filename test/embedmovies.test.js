@@ -179,6 +179,7 @@ test('filme resolvido pelo catálogo com contrato completo, triagem e ordenaçã
       }
       if (url.origin === MYEMBED && url.pathname === '/filme/tt0133093') {
         assert.equal(init.headers.Referer, `${SOURCE}/`);
+        assert.equal(init.headers['Sec-Fetch-Dest'], 'iframe');
         return read('myembed-movie.html');
       }
       if (url.origin === PLAYERFLIX && url.pathname === '/inc/Ajax.php') {
@@ -263,6 +264,7 @@ test('filme cuja única opção jogável é WatchPlay devolve HLS com qualidade 
       }
       if (url.origin === MYEMBED && url.pathname === '/filme/tt0133093') {
         assert.equal(init.headers.Referer, `${SOURCE}/`);
+        assert.equal(init.headers['Sec-Fetch-Dest'], 'iframe');
         return read('myembed-movie.html');
       }
       if (url.origin === PLAYERFLIX && url.pathname === '/inc/Ajax.php') {
@@ -316,6 +318,7 @@ test('série acrescenta temporada e episódio ao player e preserva as coordenada
       }
       if (url.origin === MYEMBED && url.pathname === '/serie/100088/1/1') {
         assert.equal(init.headers.Referer, `${SOURCE}/`);
+        assert.equal(init.headers['Sec-Fetch-Dest'], 'iframe');
         return read('myembed-tv.html');
       }
       if (url.origin === PLAYERFLIX && url.pathname === '/inc/Ajax.php') {

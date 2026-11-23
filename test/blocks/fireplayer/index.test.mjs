@@ -363,6 +363,26 @@ test('WatchPlay com master usa variantes e falhas de página ou playlist ficam i
   assert.equal(blocked.logs.warn.length, 0);
 });
 
+test('myembed é pedido como iframe para receber o player', async (t) => {
+  const { calls } = mockFetch(t, (url) => {
+    if (url.hostname === 'myembed.biz' && url.pathname === '/filme/tt0137523') {
+      return '<html><body><iframe id="video-player" src="https://playerflix.ink/filme/tt0137523"></iframe></body></html>';
+    }
+    if (url.hostname === 'playerflix.ink' && url.pathname === '/inc/Ajax.php') {
+      return { body: { status: true, data: { title: { pt: 'Clube da Luta' }, options: [] } } };
+    }
+    return undefined;
+  });
+  const { resolved } = await resolveEntries([
+    { url: 'https://myembed.biz/filme/tt0137523', referer: 'https://embedmovies.org/', label: 'MyEmbed', meta: { title: 'Clube da Luta', year: 1999 } },
+  ], context());
+  assert.deepEqual(resolved, []);
+  const myembed = calls.find((call) => call.url === 'https://myembed.biz/filme/tt0137523');
+  assert.ok(myembed);
+  assert.equal(myembed.init.headers['Sec-Fetch-Dest'], 'iframe');
+  assert.equal(myembed.init.headers.Referer, 'https://embedmovies.org/');
+});
+
 test('episódio direto exige DIRECT_EPISODE_ID; legado por TVSHOW_ID continua disponível', async (t) => {
   const first = mockFetch(t, (url, init) => {
     if (url.hostname === 'plenoflu.com' && url.pathname.startsWith('/tvshow/')) {

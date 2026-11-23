@@ -474,7 +474,14 @@ async function resolveUrl(entry, context, visited) {
 }
 
 async function followMyembed(entry, context, visited) {
-  const read = await readHtml(entry.url, { headers: { Referer: originReferer(entry.referer) } });
+  // O myembed só entrega o player quando a requisição vem como iframe; sem o cabeçalho, serve um
+  // blog genérico no lugar do invólucro.
+  const read = await readHtml(entry.url, {
+    headers: {
+      Referer: originReferer(entry.referer),
+      'Sec-Fetch-Dest': 'iframe',
+    },
+  });
   if (read.triage) return read;
   const $ = loadHtml(read.page.text);
   const src = $('iframe#video-player').attr('src') || $('iframe').attr('src');
