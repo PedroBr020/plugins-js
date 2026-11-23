@@ -16,7 +16,7 @@ Todos os testes de desenvolvimento rodam em Node, sem o app Nuvio instalado, sem
 1. **Blocos** (`test/blocks/<bloco>/index.test.mjs`): uma suíte por bloco, importando `src/_blocks/<bloco>/index.mjs` diretamente. `globalThis.fetch` é substituído por respostas controladas. O teste `test/blocks-catalog.test.js` exige exatamente uma suíte por bloco e confere o catálogo `src/_blocks/index.md` contra as pastas existentes.
 2. **Provedores** (`test/<id>.test.js`): empacotam o provedor com `buildProvider` em diretório temporário, nos formatos publicados, e executam o pacote gerado com `fetch` simulado a partir de `test/fixtures/<fonte>/`. O teste exercita o mesmo arquivo publicado, não só o código-fonte. Os casos do provedor (filme, episódio avulso, episódio em pacote e ausência, quando aplicáveis) ficam aqui.
 3. **Manifest** (`test/manifest.test.js`): campos obrigatórios e convenções de `docs/arch.md` (seção Manifest) e sincronia da matriz e das URLs legadas com `src/manifest.json`.
-4. **Catálogo de provedores** (`test/providers-catalog.test.js`): `providers.md` lista exatamente os provedores do manifest, com o mesmo nome e status visual válido, `Desativado` somente para `enabled: false`, uma seção `## <nome>` com `**Status: <status>.**` e consistência entre tabela, seção e a última rodada online.
+4. **Catálogo de provedores** (`test/providers-catalog.test.js`) confere os IDs da coluna **Provedor** e os tipos do manifest, além da coerência entre os resultados por catálogo, o status e a data.
 5. **Provedores rejeitados** (`test/rejected-providers.test.js`): valida estrutura da tabela, datas `AAAA-MM-DD`, categorias fechadas, correspondência 1-para-1 com as seções e os seis campos obrigatórios em `rejected-providers.md`, além de impedir conflito com `src/manifest.json` e conteúdo não sanitizado.
 6. **Build** (`test/build.test.js`): o template empacota em CommonJS sem `async`/`await`; provedor ou formato inexistente falha de forma explícita; os formatos vêm do bloco `custom-formatter`; os manifests de formato são gerados corretamente.
 7. **Servidor** (`test/server.test.js`): rotas permitidas, CORS e 404 fora das rotas do servidor local.
@@ -61,15 +61,13 @@ O status em `providers.md` reflete a evidência online aplicável ao pacote e ao
 1. **Estável:** ao menos um título resolvido em cada tipo suportado. A proporção (`movie 1/5`, `tv 1/5`) é apenas um indicativo de acervo na amostra e não muda o requisito mínimo.
 2. **Parcial:** ao menos um tipo comprovado e outro concluído sem resolução (todos os cinco casos como `Sem resultado` ou `Falha`).
 3. **Instável:** todos os tipos concluídos sem resolução.
-4. **Não verificado:** sem evidência online válida para o pacote e o perfil atuais: nenhuma rodada, rodada inconclusiva sem conclusão anterior, falha de preparação, ou pacote/perfil/catálogo diferente do avaliado.
+4. **Não verificado:** sem evidência online válida para o pacote e o perfil atuais. Inclui tentativas inconclusivas que não comprovam todos os tipos, falhas de preparação e alterações na configuração avaliada.
 5. **Desativado:** `enabled: false` no manifest tem prioridade sobre qualquer evidência.
 6. Casos inconclusivos permanecem visíveis e não reduzem o denominador de cinco. A quantidade de streams e o número de títulos resolvidos não compensam um tipo sem resolução, e um caso inconclusivo não é descrito como ausência no acervo.
 
 ## 8. Resumo e registro
 
-1. `providers.md` é a fonte versionada da última evidência online. A tabela exibe `🟢` para `Estável`, `🔵` para `Parcial`, `🔴` para `Instável`, `🟠` para `Não verificado` e `⚫` para `Desativado`, além da data da última verificação em `AAAA-MM-DD`.
-2. Cada seção de provedor tem um bloco delimitado com somente a última rodada. Ela registra data com fuso, ID, status, versão do pacote, manifest, perfil, revisões dos catálogos, semente, algoritmo e os casos por título com temporada e episódio quando aplicáveis. Hashes não aparecem no resumo público.
-3. O registro público usa `prism/all/all/all`. A identidade no relatório inclui combinação, ID da entrada, hash do pacote, tipos, perfil e catálogos. Se a identidade mudar, a rodada antiga permanece no bloco, mas a tabela fica `Não verificado` até uma nova execução.
-4. Uma rodada nova substitui a anterior, inclusive quando é inconclusiva. O histórico completo não é mantido no Markdown; os relatórios transitórios ficam em `test/artifacts/online/`.
-5. Reprocessar o mesmo ID não duplica a rodada; conteúdo divergente com o mesmo ID é rejeitado. A escrita é atômica e altera somente a linha e o bloco do provedor selecionado.
-6. Contagens de testes offline não entram no resumo. Reprodução, download P2P e disponibilidade de seeders não são registrados como resultado online.
+1. `providers.md` guarda somente a tabela com os resultados da última rodada registrada, o status e a data em `AAAA-MM-DD`. A coluna **Tipo** indica `P2P` para torrent ou `HTTP` para mídia via HTTP(S). As colunas `movie` e `tv` contam os casos do tipo de mídia. As colunas `anime`, `dorama`, `novela` e `donghua` contam os casos com a tag correspondente entre filmes e séries.
+2. ✅ indica ao menos uma resolução. ❌ com a proporção indica uma amostra concluída sem resolução. ❌ sozinho indica um tipo de mídia fora do escopo do provedor. Uma conclusão pendente sem resolução aparece como `0/N inconclusivo`, e `—` indica ausência de amostra.
+3. O registro público usa `prism/all/all/all`. A identidade no relatório inclui combinação, ID da entrada, hash do pacote, tipos, perfil e catálogos. Ao alterar o pacote, o perfil ou os catálogos, registre uma nova rodada ou limpe os resultados anteriores e marque o provedor ativo como `Não verificado`. Preserve a data da última verificação.
+4. Cada rodada registrada substitui o resumo anterior do provedor, inclusive se for inconclusiva. A escrita é atômica e atualiza uma linha. Os metadados e os casos individuais ficam no relatório em `test/artifacts/online/`.

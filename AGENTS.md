@@ -61,11 +61,11 @@ Guia para agentes de IA e contribuidores deste repositório.
 ## Documentação
 
 1. Mantenha `README.md`, `providers.md`, `docs/` e as specs sincronizados com o código na mesma mudança.
-2. `providers.md` contém a tabela dos provedores publicados, uma seção por provedor com o status e o bloco da última rodada online. Atualize-o na mesma mudança que cria, altera ou remove um provedor ou muda seu status (critérios em `docs/tests.md`). Registros operacionais e evidência de funcionamento ficam nele; decisões de mudança, questões em aberto e validação ficam no `design.md` da change.
+2. `providers.md` contém a tabela dos provedores publicados com o status, a data e o resumo online por catálogo. Atualize a linha na mesma mudança que cria, altera ou remove um provedor ou muda seu status. Aplique os critérios de `docs/tests.md`.
 3. `docs/arch.md` descreve só a estrutura, os padrões e as convenções globais. Edite-o só quando um deles mudar, sem justificativas, registros datados ou detalhes de provedores.
 4. Decisões que valem para todos os provedores ou para a estrutura e as ferramentas do repositório viram regra em `docs/arch.md` ou neste arquivo, na mesma mudança que as adota; o motivo fica no `design.md` da change.
 5. `docs/tests.md` descreve os tipos de teste; `test/README.md` traz os comandos.
-6. Decisões de um único provedor ou mudança, questões em aberto e validação da mudança ficam no `design.md` da change; registros operacionais das rodadas online ficam em `providers.md`; o comportamento esperado fica na spec da capacidade.
+6. Decisões de um único provedor ou mudança, questões em aberto e validação da mudança ficam no `design.md` da change. O relatório local guarda os detalhes da rodada online e a spec da capacidade descreve o comportamento esperado.
 7. Use listas numeradas; não use fluxogramas nem diagramas.
 8. Antes de investigar ou implementar um novo provedor, consulte [docs/provider-investigation.md](docs/provider-investigation.md) e [rejected-providers.md](rejected-providers.md). Quando a mudança introduzir um método novo ou uma variação relevante reutilizável, atualize o guia na mesma mudança, com referências de código e testes e os limites observados. Distinga método em uso, bloco disponível e hipótese; evidência online e status continuam em `providers.md`.
 9. Toda fonte investigada e rejeitada para publicação, ou provedor publicado removido em definitivo do repositório, deve ser registrada em [rejected-providers.md](rejected-providers.md) ao encerrar a investigação ou na mesma mudança da remoção. Provedores apenas desabilitados (`enabled: false`) permanecem em `providers.md` com `⚫ Desativado`.

@@ -28,7 +28,7 @@ Referências:
 8. `test/`: toda a infraestrutura de testes, só em Node, sem o app instalado: suítes `node:test`, testes de blocos em `test/blocks/<bloco>/index.test.mjs`, fixtures em `test/fixtures/`, utilitários em `test/support/`, servidor local `test/server.js`, verificação online em `test/online/` e saídas geradas em `test/artifacts/` (ignorada pelo Git). Detalhes em [tests.md](tests.md).
 9. `openspec/`: especificações (`specs/`) e mudanças (`changes/`, com as concluídas em `changes/archive/`).
 10. `docs/`: arquitetura (`arch.md`), testes (`tests.md`) e mapa de métodos para investigar novos provedores (`provider-investigation.md`).
-11. `providers.md`: tabela dos provedores publicados, com uma seção de status por provedor. O teste `test/providers-catalog.test.js` o confere contra `src/manifest.json`.
+11. `providers.md` reúne os provedores publicados em uma tabela de resultados por catálogo. O teste `test/providers-catalog.test.js` confere a tabela contra `src/manifest.json`.
 
 Edite `src/` e use o build para atualizar os pacotes e manifests de instalação versionados.
 
@@ -114,7 +114,7 @@ Edite `src/` e use o build para atualizar os pacotes e manifests de instalação
 2. O runner fornece o ID da entrada a `SCRAPER_ID` e inclui a combinação na identidade, junto com o SHA-256 do pacote. Ele usa os catálogos e perfis de `test/online/`, sorteia cinco títulos por tipo de `supportedTypes` e executa cada caso em um worker isolado. A semente e a seleção ficam no relatório e no resumo.
 3. A execução usa `fetch` real e os módulos externos reais, sem fixture, `basic-html` ou resposta simulada. `TMDB_API_KEY` entra só pelo ambiente local; sem ela, um provedor que consulta o TMDB fica inconclusivo por configuração, não por falha da fonte.
 4. O limite de tempo é externo, por caso, configurável no harness (padrão 120 segundos). O provedor publicado continua sem timeout próprio. Um caso expirado é `Inconclusivo` e não interrompe os demais.
-5. O relatório transitório fica em `test/artifacts/online/<run-id>/result.json` e é sanitizado: sem streams completos, URLs, corpos de resposta, cabeçalhos ou credenciais. O resumo público fica em `providers.md`, com uma única rodada por provedor, status visual e data curta, sem hashes.
+5. O relatório sanitizado em `test/artifacts/online/<run-id>/result.json` guarda os dados da execução e os casos por título. A tabela em `providers.md` guarda o resumo da última rodada por catálogo, o status e a data.
 6. O status público usa somente a referência `prism/all/all/all`. A identidade inclui pacote, combinação, ID do manifest, tipos, perfil e catálogos. Testes de desenvolvimento não aprovam funcionamento nem alteram `providers.md`.
 7. O harness Node não reproduz o QuickJS, não abre o app, não reproduz vídeo e não baixa mídia por P2P. A rodada comprova a resolução e o contrato dos streams, não a reprodução no aparelho.
 

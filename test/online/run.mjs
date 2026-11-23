@@ -7,7 +7,7 @@
  *
  * O build precisa ser executado antes. O comando usa o pacote do manifest escolhido, sorteia cinco
  * títulos por tipo suportado, executa cada caso em worker e grava um relatório sanitizado em
- * `test/artifacts/online/`. Com `--record`, também acrescenta a rodada em `providers.md`.
+ * `test/artifacts/online/`. Com `--record`, também atualiza o resumo em `providers.md`.
  */
 
 import fs from 'node:fs';
@@ -37,7 +37,7 @@ Opções:
   --manifest <combinação>  Formato/tipo/qualidade/idioma (padrão: ${REFERENCE_COMBINATION})
   --seed <valor>    Semente para repetir a mesma seleção
   --timeout <ms>    Limite externo por caso (padrão: ${DEFAULT_CASE_TIMEOUT_MS})
-  --record          Registra a rodada de ${REFERENCE_COMBINATION} em providers.md
+  --record          Atualiza o resumo de ${REFERENCE_COMBINATION} em providers.md
   --help            Mostra esta ajuda
 
 Antes de executar, rode npm run build:min. Se o provedor consultar o TMDB, defina TMDB_API_KEY no

@@ -10,7 +10,7 @@ Repositório de provedores (plugins) para o [Nuvio](https://github.com/tapframe/
 
 ## Provedores
 
-A tabela dos provedores, com o status de cada um (🟢 Estável, 🔵 Parcial, 🔴 Instável, 🟠 Não verificado ou ⚫ Desativado) e a data da última verificação online, está em [providers.md](providers.md).
+A tabela reúne os resultados por catálogo, o status de cada provedor e a data da última verificação online. [Ver provedores](providers.md)
 
 ## Como este repositório é construído
 
@@ -77,7 +77,7 @@ Contribuições são bem-vindas, feitas por pessoas ou com ajuda de agentes de I
 2. Leia o [AGENTS.md](AGENTS.md) e siga as regras de código, blocos e validação. Mudanças de comportamento (provedor novo, contrato, build ou manifest) começam por uma proposta em `openspec/changes/`.
 3. Monte o provedor a partir de `src/_template/` e dos blocos do [catálogo](src/_blocks/index.md). Código reutilizável entre provedores vai para `src/_blocks/`, com JSDoc e testes.
 4. Antes de abrir o PR, rode `npm run lint`, `npm test` e `node build.js <id>`. Cubra o provedor com testes Node de desenvolvimento, conforme [docs/tests.md](docs/tests.md); eles rodam em Node, sem o app Nuvio instalado e sem internet. Gere os pacotes de publicação com `npm run build:min`. A evidência de funcionamento é a rodada online explícita com `npm run test:online -- --provider <id>`, também descrita em [docs/tests.md](docs/tests.md).
-5. Inclua no PR os arquivos gerados, a entrada em `src/manifest.json` e a linha e a seção do provedor em [providers.md](providers.md).
+5. Inclua no PR os arquivos gerados, a entrada em `src/manifest.json` e a linha do provedor em [providers.md](providers.md).
 6. Nunca inclua chaves, tokens ou senhas: o repositório é público. Bypass, proxy, VPN e qualquer outro serviço são permitidos quando forem abertos, públicos e utilizáveis sem conta e sem chave. É proibido o que exige chave, token, senha ou criação de conta. A única chave externa é a do catálogo, entregue pelo app (`TMDB_API_KEY`). Cálculo local, sem conta e sem chave, é permitido.
 
 ### Commits

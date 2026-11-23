@@ -33,10 +33,9 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 ## Resumo em providers.md
 
 1. A tabela de `providers.md` resume o status atual e a data da última verificação. Os indicadores são `🟢` para `Estável`, `🔵` para `Parcial`, `🔴` para `Instável`, `🟠` para `Não verificado` e `⚫` para `Desativado`. A coluna de data mostra apenas `AAAA-MM-DD`.
-2. Cada seção de provedor tem um bloco delimitado com somente a última rodada: data ISO 8601, ID, status, versão do pacote, perfil, revisões dos catálogos, semente, algoritmo e casos por título com temporada/episódio quando aplicáveis, resultado, contagem de streams e motivo saneado. Hashes não aparecem no resumo.
-3. `--record` substitui a rodada anterior e recalcula a linha da tabela. Sem a opção, nenhum arquivo versionado é alterado. A mesma rodada reimportada não é duplicada; um ID repetido com conteúdo diferente é rejeitado.
-4. A evidência só vale para a versão do pacote, o perfil e as revisões de catálogo atuais. Se esses dados mudarem, a rodada antiga permanece no bloco, mas a tabela fica `Não verificado` até uma nova execução. Uma nova tentativa inconclusiva substitui a anterior e também deixa o status `Não verificado`.
-5. Não edite o bloco manualmente sem manter o formato: `test/providers-catalog.test.js` confere tabela, seções, data, emoji e a última rodada.
+2. As colunas `movie` e `tv` resumem os títulos resolvidos por tipo. As colunas de nicho resumem os casos que têm a tag correspondente nos dois tipos. Os significados de ✅, ❌ e `—` estão nas [regras de registro](../docs/tests.md#8-resumo-e-registro).
+3. `--record` substitui o resumo anterior na linha do provedor, inclusive após uma tentativa inconclusiva. O relatório local guarda os detalhes da execução. Sem a opção, nenhum arquivo versionado é alterado.
+4. Ao alterar o pacote, o perfil ou os catálogos, rode novamente a verificação ou deixe o provedor ativo como `Não verificado` com os resultados anteriores limpos. O teste `test/providers-catalog.test.js` confere a tabela contra o manifest.
 
 ## Comandos
 
