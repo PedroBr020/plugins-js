@@ -1,0 +1,18 @@
+{
+  "streams": [
+    {
+      "name": "Torrentio\n1080p",
+      "title": "The.Last.of.Us.S01E01.1080p.WEB-DL.x264-GROUP\n\nThe.Last.of.Us.S01E01.1080p.WEB-DL.x264-GROUP.mkv\n👤 45 💾 1.8 GB ⚙️ ExampleTracker\nDublado / 🇧🇷",
+      "infoHash": "dddddddddddddddddddddddddddddddddddddddd",
+      "fileIdx": 0,
+      "behaviorHints": {
+        "bingeGroup": "torrentio|example|s01e01",
+        "filename": "The.Last.of.Us.S01E01.1080p.WEB-DL.x264-GROUP.mkv"
+      },
+      "sources": ["tracker:udp://tracker.example.org:1337/announce", "dht:dddddddddddddddddddddddddddddddddddddddd"]
+    }
+  ],
+  "cacheMaxAge": 0,
+  "staleRevalidate": 0,
+  "staleError": ""
+}

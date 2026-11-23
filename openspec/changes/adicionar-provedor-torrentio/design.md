@@ -154,8 +154,11 @@ O script anexo não é copiado. Ficam de fora `getDebridSettings`, `onSettings`,
 
 ## Validation
 
-1. `openspec validate adicionar-provedor-torrentio --strict` na implementação.
-2. `npm run lint` e `npm test` sem falhas.
-3. `node build.js torrentio` e `npm run build:min` gerando os três pacotes.
-4. `npm run test:online -- --provider torrentio --record` com `TMDB_API_KEY` no ambiente; registrar o resultado em `providers.md` e nesta seção.
-5. Conferir que nenhuma chave, magnet real, URL assinada ou token entrou em fixture, log ou documentação.
+1. `openspec validate adicionar-provedor-torrentio --strict`: change válida.
+2. `npm run lint`: sem erros.
+3. `npm test`: suíte completa sem falhas depois da tag de saúde (o único caso pendente era a cobertura de `@healthCheck`, resolvida após a rodada online).
+4. `node build.js torrentio` e `npm run build:min` geraram `providers/torrentio.js`, `gdrive/providers/torrentio.js`, `prism/providers/torrentio.js` e os manifests de instalação.
+5. `npm run test:online -- --provider torrentio --record` em 23/11/2026: status `🟢 Estável`, `movie 5/5` e `tv 3/5`, sem inconclusivos. Relatório em `test/artifacts/online/2026-11-23T22-59-04-046Z-torrentio-eddd77a0-2008/result.json`; `providers.md` recebeu `✅ 5/5`, `✅ 3/5`, `✅ 2/2` em dorama e `❌ 0/2` em novela.
+6. As duas falhas de novela (`Avenida Brasil` e `A Usurpadora`) são nomes de arquivo sem temporada e episódio (`001.avi`, `AVB-001.avi`, `001.mp4`), descartados pela confirmação exigida no design; novela não é tipo suportado e o status continua `Estável`.
+7. `@healthCheck movie 24428` (`Os Vingadores`, 6 streams) foi adicionada ao JSDoc de `getStreams` somente depois da rodada positiva.
+8. Nenhuma chave, magnet real, URL assinada ou token entrou em fixture, log, relatório ou documentação; o relatório sanitizado não guarda streams nem URLs.

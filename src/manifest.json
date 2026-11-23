@@ -724,6 +724,19 @@
       "formats": ["mp4"],
       "contentLanguage": ["pt"],
       "logo": "https://www.google.com/s2/favicons?domain=vizer.courses&sz=128"
+    },
+    {
+      "id": "torrentio",
+      "name": "Torrentio",
+      "description": "Filmes e séries em P2P do agregador global Torrentio, com saída em português e inglês quando a qualidade não tiver português.",
+      "version": "1.0.0",
+      "author": "nathanael540",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/torrentio.js",
+      "enabled": true,
+      "formats": ["magnet", "torrent"],
+      "contentLanguage": ["pt", "en"],
+      "logo": "https://www.google.com/s2/favicons?domain=torrentio.strem.fun&sz=128"
     }
   ]
 }

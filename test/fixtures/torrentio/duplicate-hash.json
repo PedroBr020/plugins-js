@@ -1,0 +1,27 @@
+{
+  "streams": [
+    {
+      "name": "Torrentio\n1080p",
+      "title": "The.Matrix.1999.1080p.BluRay.x264-GROUP\n\nThe.Matrix.1999.1080p.BluRay.x264-GROUP.mkv\n👤 5 💾 2.5 GB ⚙️ LowTracker\nDublado / 🇧🇷",
+      "infoHash": "ffffffffffffffffffffffffffffffffffffffff",
+      "behaviorHints": {
+        "bingeGroup": "torrentio|example|duplicate",
+        "filename": "The.Matrix.1999.1080p.BluRay.x264-GROUP.mkv"
+      },
+      "sources": ["tracker:udp://tracker.example.org:1337/announce"]
+    },
+    {
+      "name": "Torrentio\n1080p",
+      "title": "The.Matrix.1999.1080p.BluRay.x264-GROUP\n\nThe.Matrix.1999.1080p.BluRay.x264-GROUP.mkv\n👤 55 💾 2.5 GB ⚙️ HighTracker\nDublado / 🇧🇷",
+      "infoHash": "ffffffffffffffffffffffffffffffffffffffff",
+      "behaviorHints": {
+        "bingeGroup": "torrentio|example|duplicate",
+        "filename": "The.Matrix.1999.1080p.BluRay.x264-GROUP.mkv"
+      },
+      "sources": ["tracker:udp://tracker.example.net:6969/announce"]
+    }
+  ],
+  "cacheMaxAge": 0,
+  "staleRevalidate": 0,
+  "staleError": ""
+}
