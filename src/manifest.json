@@ -94,19 +94,6 @@
       "logo": "https://baixarfilmestorrent123.blogspot.com/favicon.ico"
     },
     {
-      "id": "redeflix",
-      "name": "RedeFlix",
-      "description": "Filmes e séries em MP4 direto do RedeFlixApi por TMDB, com opções de áudio Dublado e Legendado conforme anunciado pelo título.",
-      "version": "1.3.0",
-      "author": "nathanael540",
-      "supportedTypes": ["movie", "tv"],
-      "filename": "providers/redeflix.js",
-      "enabled": false,
-      "formats": ["mp4"],
-      "contentLanguage": ["pt"],
-      "logo": "https://www.google.com/s2/favicons?domain=redeflixapi.click&sz=128"
-    },
-    {
       "id": "pobreflix-nixplay",
       "name": "PobreFlix NixPlay",
       "description": "Filmes e séries em MP4 da fonte PobreFlix NixPlay por TMDB, com recuperação automática e áudio dublado.",

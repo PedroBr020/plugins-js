@@ -12,11 +12,11 @@
 
 ## 3. Remoção do RedeFlix
 
-- [ ] 3.1 Remover a entrada `redeflix` de `src/manifest.json`, `src/redeflix/`, `test/redeflix.test.js`, `test/fixtures/redeflix/` e as saídas `providers/redeflix.js`, `gdrive/providers/redeflix.js` e `prism/providers/redeflix.js`; manter `src/_blocks/redeflix-player/`, sua suíte e as fixtures do NixPlay. Verificar com `git grep -n -i redeflix -- src/manifest.json src test` que só restam o bloco, sua suíte e o NixPlay.
-- [ ] 3.2 Trocar `providers/redeflix.js` por `providers/pobreflix-nixplay.js` no teste do adaptador em `test/manifest.test.js`, rodar `npm run build:min` e verificar com `node --test test/manifest.test.js` que os manifests de formato estão em sincronia.
-- [ ] 3.3 Remover a linha do `redeflix` de `providers.md` e atualizar a seção 3.9 de `docs/provider-investigation.md` para dizer que o provedor foi removido e que o método segue em uso no NixPlay; verificar com `node --test test/providers-catalog.test.js`.
-- [ ] 3.4 Registrar `redeflix` em `rejected-providers.md` (tabela e seção `## RedeFlix`) com categoria `Bloqueio anti-bot`, domínios investigados, motivo (Turnstile em `/filme` e `/serie`, listas públicas sem mídia, API com usuário e senha), `Removido após o commit` com o hash de `git rev-parse --short HEAD` lido logo antes do commit, e critério de reavaliação; adicionar o teste que exige a linha, a categoria, a frase e o critério. Verificar com `node --test test/rejected-providers.test.js`.
-- [ ] 3.5 Rodar `npm run lint` e `npm test` e commitar como `chore(redeflix)!: remove provedor RedeFlix`, com rodapé `BREAKING CHANGE:` e `OpenSpec: remover-provedores-inviaveis` no corpo.
+- [x] 3.1 Remover a entrada `redeflix` de `src/manifest.json`, `src/redeflix/`, `test/redeflix.test.js`, `test/fixtures/redeflix/` e as saídas `providers/redeflix.js`, `gdrive/providers/redeflix.js` e `prism/providers/redeflix.js`; manter `src/_blocks/redeflix-player/`, sua suíte e as fixtures do NixPlay. Verificar com `git grep -n -i redeflix -- src/manifest.json src test` que só restam o bloco, sua suíte e o NixPlay.
+- [x] 3.2 Trocar `providers/redeflix.js` por `providers/pobreflix-nixplay.js` no teste do adaptador em `test/manifest.test.js`, rodar `npm run build:min` e verificar com `node --test test/manifest.test.js` que os manifests de formato estão em sincronia.
+- [x] 3.3 Remover a linha do `redeflix` de `providers.md` e atualizar a seção 3.9 de `docs/provider-investigation.md` para dizer que o provedor foi removido e que o método segue em uso no NixPlay; verificar com `node --test test/providers-catalog.test.js`.
+- [x] 3.4 Registrar `redeflix` em `rejected-providers.md` (tabela e seção `## RedeFlix`) com categoria `Bloqueio anti-bot`, domínios investigados, motivo (Turnstile em `/filme` e `/serie`, listas públicas sem mídia, API com usuário e senha), `Removido após o commit` com o hash de `git rev-parse --short HEAD` lido logo antes do commit, e critério de reavaliação; adicionar o teste que exige a linha, a categoria, a frase e o critério. Verificar com `node --test test/rejected-providers.test.js`.
+- [x] 3.5 Rodar `npm run lint` e `npm test` e commitar como `chore(redeflix)!: remove provedor RedeFlix`, com rodapé `BREAKING CHANGE:` e `OpenSpec: remover-provedores-inviaveis` no corpo.
 
 ## 4. Remoção do Donghua No Sekai
 

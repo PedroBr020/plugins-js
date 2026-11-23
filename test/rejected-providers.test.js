@@ -373,6 +373,22 @@ test('leitor do histórico encontra o manifest na raiz em commits antigos e falh
   assert.throws(() => readManifestIdsAt('0000000'), /Não foi possível resolver o commit `0000000`/);
 });
 
+function rowOf(id) {
+  const markdown = fs.readFileSync(path.join(ROOT, 'rejected-providers.md'), 'utf8');
+  const row = parseTable(markdown.split(/\r?\n/)).find((candidate) => candidate.id === id);
+  assert.ok(row, `linha de "${id}" ausente na tabela resumo`);
+  return row;
+}
+
+test('RedeFlix removido por bloqueio anti-bot com referência de commit e critério', () => {
+  assert.equal(rowOf('redeflix').category, 'Bloqueio anti-bot');
+  const text = sectionText('RedeFlix');
+  assert.match(text, /Removido após o commit `[0-9a-f]{7,40}`/);
+  assert.match(text, /Turnstile/);
+  assert.match(text, /usuário e senha/);
+  assert.match(text, /\*\*Critério de reavaliação:\*\*.*sem desafio anti-bot.*sem conta e sem chave.*nova proposta OpenSpec/);
+});
+
 test('Raflix cita o último commit com o provedor e a change arquivada', () => {
   const text = sectionText('Raflix');
   assert.match(text, /Removido após o commit `30287515`/);

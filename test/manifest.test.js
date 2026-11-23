@@ -110,8 +110,8 @@ test('geração de manifests exige todos os pacotes, inclusive após um build di
 });
 
 test('adaptador mantém as exportações adicionais do provedor', () => {
-  const base = require('../providers/redeflix.js');
-  const variant = require('../prism/providers/redeflix.js');
+  const base = require('../providers/pobreflix-nixplay.js');
+  const variant = require('../prism/providers/pobreflix-nixplay.js');
   assert.deepEqual(Object.keys(variant), Object.keys(base));
   assert.deepEqual(variant.ALIASES, base.ALIASES);
   assert.equal(variant.PROVIDER_NAME, base.PROVIDER_NAME);

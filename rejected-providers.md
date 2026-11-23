@@ -9,6 +9,7 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 | [AnimeTR](#animetr) | `animetr` | Escopo ou duplicidade | Catálogo apenas com legendas e dublagem em turco, sem conteúdo PT-BR | 2026-11-19 |
 | [VidSrc](#vidsrc) | `vidsrc` | Execução incompatível | URLs de mídia cifradas e dependentes de módulo WebAssembly, indisponível no runtime | 2026-11-23 |
 | [Pobreflix HD (.li)](#pobreflix-hd-li) | `pobreflix-hd-li` | Sem mídia utilizável | Player principal com conta expirada (HTTP 403) e alternativa com Turnstile | 2026-11-23 |
+| [RedeFlix](#redeflix) | `redeflix` | Bloqueio anti-bot | Rotas de player com Cloudflare Turnstile; API completa exige usuário e senha | 2026-11-23 |
 
 ## TorrentFilmesX
 
@@ -54,3 +55,12 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 4. **Motivo:** O catálogo responde e a identidade por TMDB funciona, mas o player principal aponta para arquivos em `nixplay.lat` que respondem `HTTP 403` com o corpo `Conta expirada.`; o player alternativo em `redeflixapi.click` exige Turnstile. Não há caminho público, sem conta e sem chave que entregue mídia reproduzível.
 5. **Evidência e referência:** Em `2026-11-23`, a busca em `/pesquisar.php?p=matrix` listou fichas de filme e série, e as páginas de conteúdo publicaram `watchPlayerConfig` com o ID do TMDB. A rota `/player/sources.php` devolveu o caminho `movie/pobreflix-vods/<conta>/<tmdbId>.mp4` em `nixplay.lat`; a sonda `Range: bytes=0-1` nesse arquivo respondeu `403` com `Conta expirada.` em `curl` e no Chrome headless. `https://redeflixapi.click/filme/<tmdbId>` respondeu com a página de confirmação Turnstile. O provedor `pobreflixtv` já cobre o Pobreflix HD em `www.pobreflixtv.codes`, com status 🟢 Estável em `2026-11-20`.
 6. **Critério de reavaliação:** O player principal voltar a entregar MP4 válido sem conta, chave ou desafio anti-bot, ou o player alternativo deixar de exigir Turnstile e a fonte passar a ter mídia pública, com nova proposta OpenSpec documentando a evidência.
+
+## RedeFlix
+
+1. **Data da rejeição:** 2026-11-23
+2. **Categoria:** Bloqueio anti-bot
+3. **Domínios investigados:** `redeflixapi.click` (player), `redeflixapi.bar` e `redeflixapi.store` (domínios anteriores)
+4. **Motivo:** As rotas de player `/filme/<id>` e `/serie/<id>/<temporada>/<episódio>`, confirmadas pela documentação pública em `/documentacao`, respondem com o desafio Cloudflare Turnstile. O `.bar` redireciona para a página inicial do `.click` e o `.store` publica só um aviso de migração. As listas públicas `list-*-ids.txt` trazem apenas IDs e o modelo de embed, sem mídia, e a API documentada exige usuário e senha. Não há caminho público, sem conta, sem chave e sem resolver o desafio que entregue mídia.
+5. **Evidência e referência:** Removido após o commit `32998b9b`. Investigação de 2026-11-23 registrada na change arquivada [2026-11-23-investigate-unreferenced-providers](openspec/changes/archive/2026-11-23-investigate-unreferenced-providers/), que desativou o provedor; a remoção é da change `remover-provedores-inviaveis`. O bloco `redeflix-player` continua em uso no NixPlay.
+6. **Critério de reavaliação:** As rotas de player voltarem a responder sem desafio anti-bot, ou surgir rota pública equivalente sem conta e sem chave, com nova proposta OpenSpec documentando a evidência; o código pode partir do commit citado.
