@@ -1,0 +1,10 @@
+{
+  "sources": [
+    {
+      "file": "https://media.example/vizer-direct-fixture.mp4",
+      "label": "VOD DUB",
+      "subtitle": "",
+      "type": "video/mp4"
+    }
+  ]
+}

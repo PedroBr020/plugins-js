@@ -1,0 +1,10 @@
+{
+  "sources": [
+    {
+      "file": "/player/vod-redirect.php?token=fixture-leg-token",
+      "label": "VOD LEG",
+      "subtitle": "",
+      "type": "video/mp4"
+    }
+  ]
+}

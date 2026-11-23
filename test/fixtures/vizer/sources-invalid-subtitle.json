@@ -1,0 +1,10 @@
+{
+  "sources": [
+    {
+      "file": "/player/vod-redirect.php?token=fixture-dub-token",
+      "label": "VOD DUB",
+      "subtitle": "javascript:alert(1)",
+      "type": "video/mp4"
+    }
+  ]
+}

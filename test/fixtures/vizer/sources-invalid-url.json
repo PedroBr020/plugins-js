@@ -1,0 +1,10 @@
+{
+  "sources": [
+    {
+      "file": "javascript:alert(1)",
+      "label": "VOD DUB",
+      "subtitle": "",
+      "type": "video/mp4"
+    }
+  ]
+}

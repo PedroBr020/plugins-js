@@ -711,6 +711,19 @@
       "formats": ["mp4"],
       "contentLanguage": ["pt"],
       "logo": "https://www.google.com/s2/favicons?domain=redecanais.deals&sz=128"
+    },
+    {
+      "id": "vizer",
+      "name": "Vizer",
+      "description": "Filmes e séries em MP4 do catálogo Vizer, consultados pelo ID do TMDB e dublados ou legendados conforme as faixas publicadas pelo player.",
+      "version": "1.0.0",
+      "author": "nathanael540",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/vizer.js",
+      "enabled": true,
+      "formats": ["mp4"],
+      "contentLanguage": ["pt"],
+      "logo": "https://www.google.com/s2/favicons?domain=vizer.courses&sz=128"
     }
   ]
 }

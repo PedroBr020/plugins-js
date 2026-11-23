@@ -1,0 +1,10 @@
+{
+  "sources": [
+    {
+      "file": "/player/vod-redirect.php?token=fixture-dub-token",
+      "label": "VOD DUB",
+      "subtitle": "https://subs.example/vizer-fixture.vtt",
+      "type": "video/mp4"
+    }
+  ]
+}
