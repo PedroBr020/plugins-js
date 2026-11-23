@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -23,6 +24,58 @@ const REQUIRED_FIELDS = [
 ];
 
 const EXPECTED_HEADER = '| Provedor | ID | Categoria | Motivo resumido | Data |';
+
+const REMOVAL_PHRASE = 'Removido após o commit';
+const REMOVAL_REFERENCE = /Removido após o commit `([0-9a-f]{7,40})`/;
+const MANIFEST_PATHS = ['src/manifest.json', 'manifest.json'];
+
+function git(args) {
+  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+/**
+ * Lê os IDs do manifest de origem num commit do histórico local.
+ * Antes de `src/manifest.json`, o manifest de origem ficava em `manifest.json`.
+ * @param {string} hash - Hash curto ou completo do commit.
+ * @returns {string[]} IDs listados no manifest daquele commit.
+ * @throws {Error} Quando o commit não existe, o teste roda fora do Git ou o commit não tem manifest.
+ */
+function readManifestIdsAt(hash) {
+  try {
+    git(['rev-parse', '--verify', '--quiet', `${hash}^{commit}`]);
+  } catch (error) {
+    const detail = String(error.stderr || '').trim();
+    throw new Error(`Não foi possível resolver o commit \`${hash}\` no repositório Git local${detail ? `: ${detail}` : '.'}`, { cause: error });
+  }
+  const listed = git(['ls-tree', '--name-only', hash, '--', ...MANIFEST_PATHS]).split('\n').map((line) => line.trim());
+  const manifestPath = MANIFEST_PATHS.find((candidate) => listed.includes(candidate));
+  if (!manifestPath) {
+    throw new Error(`Commit \`${hash}\` não tem ${MANIFEST_PATHS.join(' nem ')}.`);
+  }
+  return JSON.parse(git(['show', `${hash}:${manifestPath}`])).scrapers.map((scraper) => scraper.id);
+}
+
+/**
+ * Valida a referência ao último commit que ainda contém o provedor removido.
+ * @param {{ id: string }} row - Linha da tabela resumo.
+ * @param {string} evidence - Valor do campo `Evidência e referência`.
+ * @param {(hash: string) => string[]} manifestIdsAt - Leitor dos IDs do manifest num commit.
+ * @returns {void}
+ * @throws {Error} Quando a referência está malformada ou o commit não lista o provedor.
+ */
+function assertRemovalReference(row, evidence, manifestIdsAt) {
+  if (!evidence.includes(REMOVAL_PHRASE)) {
+    return;
+  }
+  const match = evidence.match(REMOVAL_REFERENCE);
+  if (!match) {
+    throw new Error(`Referência de commit malformada em "${row.id}": use "${REMOVAL_PHRASE} \`<hash de 7 a 40 caracteres hexadecimais>\`".`);
+  }
+  const hash = match[1];
+  if (!manifestIdsAt(hash).includes(row.id)) {
+    throw new Error(`"${row.id}" não está no manifest do commit \`${hash}\`; cite o último commit que ainda contém o provedor.`);
+  }
+}
 
 function toHeadingAnchor(title) {
   return title
@@ -133,7 +186,7 @@ function parseSections(lines) {
   return sections;
 }
 
-function validateRejectedProvidersDocument({ markdown, manifest }) {
+function validateRejectedProvidersDocument({ markdown, manifest, manifestIdsAt = readManifestIdsAt }) {
   assertSanitized(markdown);
   const lines = markdown.split(/\r?\n/);
   const rows = parseTable(lines);
@@ -189,6 +242,7 @@ function validateRejectedProvidersDocument({ markdown, manifest }) {
     if (fields[1].value !== row.category) {
       throw new Error(`Categoria na seção "${section.name}" (${fields[1].value}) diverge da tabela (${row.category}).`);
     }
+    assertRemovalReference(row, fields[4].value, manifestIdsAt);
   }
 
   return { rows, sections };
@@ -262,4 +316,65 @@ test('campo obrigatório ausente, conflito com manifest e segredo são rejeitado
     () => validateRejectedProvidersDocument({ markdown: `${VALID_SAMPLE}\nmagnet:?xt=urn:btih:1234`, manifest: { scrapers: [] } }),
     /Link magnet não permitido/,
   );
+});
+
+const NEW_SOURCE_EVIDENCE = '5. **Evidência e referência:** Teste manual em 2026-11-19.';
+
+function withEvidence(evidence) {
+  return VALID_SAMPLE.replace(NEW_SOURCE_EVIDENCE, `5. **Evidência e referência:** ${evidence}`);
+}
+
+function sectionText(name) {
+  const markdown = fs.readFileSync(path.join(ROOT, 'rejected-providers.md'), 'utf8');
+  const section = parseSections(markdown.split(/\r?\n/)).find((candidate) => candidate.name === name);
+  assert.ok(section, `seção "## ${name}" ausente em rejected-providers.md`);
+  return section.lines.join('\n');
+}
+
+test('entrada de fonte nova sem change nem commit é aceita sem consultar o Git', () => {
+  const manifestIdsAt = () => assert.fail('fonte nova sem referência não consulta o histórico');
+  assert.ok(VALID_SAMPLE.includes(NEW_SOURCE_EVIDENCE));
+  assert.doesNotThrow(() => validateRejectedProvidersDocument({ markdown: VALID_SAMPLE, manifest: { scrapers: [] }, manifestIdsAt }));
+});
+
+test('referência de commit válida consulta o manifest do commit citado', () => {
+  const consulted = [];
+  const manifestIdsAt = (hash) => {
+    consulted.push(hash);
+    return ['fonte-exemplo'];
+  };
+  const markdown = withEvidence('Removido após o commit `30287515`.');
+  assert.doesNotThrow(() => validateRejectedProvidersDocument({ markdown, manifest: { scrapers: [] }, manifestIdsAt }));
+  assert.deepEqual(consulted, ['30287515']);
+});
+
+test('referência de commit malformada ou sem o provedor é rejeitada', () => {
+  const manifestIdsAt = () => ['outra-fonte'];
+  for (const evidence of [
+    'Removido após o commit 30287515.',
+    'Removido após o commit `3028`.',
+    'Removido após o commit `XYZ12345`.',
+    `Removido após o commit \`${'a'.repeat(41)}\`.`,
+  ]) {
+    assert.throws(
+      () => validateRejectedProvidersDocument({ markdown: withEvidence(evidence), manifest: { scrapers: [] }, manifestIdsAt }),
+      /Referência de commit malformada em "fonte-exemplo"/,
+      evidence,
+    );
+  }
+  assert.throws(
+    () => validateRejectedProvidersDocument({ markdown: withEvidence('Removido após o commit `30287515`.'), manifest: { scrapers: [] }, manifestIdsAt }),
+    /"fonte-exemplo" não está no manifest do commit `30287515`/,
+  );
+});
+
+test('leitor do histórico encontra o manifest na raiz em commits antigos e falha com hash desconhecido', () => {
+  assert.ok(readManifestIdsAt('30287515').includes('raflix'));
+  assert.throws(() => readManifestIdsAt('0000000'), /Não foi possível resolver o commit `0000000`/);
+});
+
+test('Raflix cita o último commit com o provedor e a change arquivada', () => {
+  const text = sectionText('Raflix');
+  assert.match(text, /Removido após o commit `30287515`/);
+  assert.match(text, /2026-11-12-remover-provedor-raflix/);
 });

@@ -25,7 +25,7 @@ Histórico de fontes investigadas ou removidas e rejeitadas para publicação ne
 2. **Categoria:** Escopo ou duplicidade
 3. **Domínios investigados:** `raflix.web.id` (catálogo) e player VidRift
 4. **Motivo:** Provedor publicado inicialmente em `2026-11-12` e removido no mesmo dia por decisão de escopo do mantenedor de não distribuí-lo no catálogo publicado deste repositório, sem bloqueio técnico registrado na change de remoção.
-5. **Evidência e referência:** Change pós-reset em [openspec/changes/archive/2026-11-12-remover-provedor-raflix](openspec/changes/archive/2026-11-12-remover-provedor-raflix/) (commit `4cf5ad2`).
+5. **Evidência e referência:** Removido após o commit `30287515`. Change pós-reset em [openspec/changes/archive/2026-11-12-remover-provedor-raflix](openspec/changes/archive/2026-11-12-remover-provedor-raflix/).
 6. **Critério de reavaliação:** Decisão explícita do mantenedor autorizando reabertura por nova proposta OpenSpec.
 
 ## AnimeTR
