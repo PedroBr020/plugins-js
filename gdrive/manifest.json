@@ -245,8 +245,8 @@
     {
       "id": "therarbg",
       "name": "TheRARBG",
-      "description": "Filmes e séries verificados no TheRARBG em magnet e torrent://, com áudio ou legenda em português; episódio em pacote aponta para o arquivo verificado.",
-      "version": "1.1.0",
+      "description": "Filmes e séries verificados no TheRARBG em magnet e torrent://, com áudio ou legenda em português e inglês; episódio em pacote aponta para o arquivo verificado.",
+      "version": "1.2.0",
       "author": "nathanael540",
       "supportedTypes": [
         "movie",
@@ -255,10 +255,12 @@
       "filename": "providers/therarbg.js",
       "enabled": true,
       "formats": [
-        "magnet"
+        "magnet",
+        "torrent"
       ],
       "contentLanguage": [
-        "pt"
+        "pt",
+        "en"
       ],
       "logo": "https://www.google.com/s2/favicons?domain=therarbg.com&sz=128"
     },

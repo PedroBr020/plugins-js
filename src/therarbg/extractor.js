@@ -1,10 +1,12 @@
 /**
  * Busca e extração de torrents do TheRARBG.
  *
- * Consulta a obra pelo IMDb associado ao pedido do TMDB, seleciona localmente apenas releases com
- * termo de português, confirma no máximo seis hashes por Verifile e classifica as faixas antes de
- * montar magnet ou `torrent://<hash>/<índice>`. Não usa o filtro `language` da busca nem inicia
- * verificações.
+ * Consulta a obra pelo IMDb associado ao pedido do TMDB, confirma no máximo seis hashes por
+ * Verifile e classifica as faixas antes de montar magnet ou `torrent://<hash>/<índice>`. O termo de
+ * português no nome não é porta de entrada: ele prioriza as confirmações, e o idioma de cada
+ * stream vem das faixas verificadas. A lista final fica em no máximo um stream por qualidade, com
+ * português antes de inglês e os demais idiomas descartados. Não usa o filtro `language` da busca
+ * nem inicia verificações.
  */
 
 import { FORMATTER } from '../_blocks/custom-formatter/index.mjs';
@@ -65,6 +67,7 @@ const PACK_WORDS = /\b(?:temporada|temporadas|completa|completo|complete|pack|se
  * @property {string} quality - Qualidade descoberta localmente.
  * @property {number} qualityWeight - Peso para desempate.
  * @property {'single'|'pack'} kind - Episódio avulso ou pacote.
+ * @property {boolean} portugueseTerm - Se o nome da release tem termo de português delimitado.
  */
 
 /**
@@ -211,16 +214,64 @@ function selectCandidates(items, media, request, providerName) {
     if (!previous || isBetterCandidate(candidate, previous)) unique.set(candidate.hash, candidate);
   }
 
-  const selected = [...unique.values()]
-    .sort(
-      (a, b) =>
-        b.seeders - a.seeders ||
-        b.qualityWeight - a.qualityWeight ||
-        a.index - b.index,
-    )
-    .slice(0, MAX_CONFIRMATIONS);
+  return { candidates: selectConfirmations([...unique.values()]), failures };
+}
 
-  return { candidates: selected, failures };
+/**
+ * Escolhe até seis hashes em rodízio por qualidade normalizada.
+ *
+ * Os candidatos são agrupados pela qualidade; dentro do grupo, o termo de português vem primeiro,
+ * depois o episódio avulso, mais seeders, peso de qualidade e posição original. A escolha percorre
+ * as qualidades da maior para a menor, uma por grupo em cada volta, até o limite.
+ *
+ * @param {Candidate[]} candidates - Candidatos únicos.
+ * @returns {Candidate[]} Até `MAX_CONFIRMATIONS` candidatos.
+ */
+function selectConfirmations(candidates) {
+  const groups = new Map();
+  for (const candidate of candidates) {
+    if (!groups.has(candidate.quality)) groups.set(candidate.quality, []);
+    groups.get(candidate.quality).push(candidate);
+  }
+  const ordered = [...groups.values()]
+    .map((group) => group.sort(compareCandidates))
+    .sort((a, b) => groupWeight(b) - groupWeight(a) || a[0].index - b[0].index);
+
+  const selected = [];
+  for (let offset = 0; selected.length < MAX_CONFIRMATIONS; offset += 1) {
+    let found = false;
+    for (const group of ordered) {
+      if (offset >= group.length) continue;
+      selected.push(group[offset]);
+      found = true;
+      if (selected.length === MAX_CONFIRMATIONS) break;
+    }
+    if (!found) break;
+  }
+  return selected;
+}
+
+/**
+ * Ordem dentro do grupo de qualidade.
+ *
+ * @param {Candidate} a - Primeiro candidato.
+ * @param {Candidate} b - Segundo candidato.
+ * @returns {number}
+ */
+function compareCandidates(a, b) {
+  if (a.portugueseTerm !== b.portugueseTerm) return a.portugueseTerm ? -1 : 1;
+  if (a.kind !== b.kind) return a.kind === 'single' ? -1 : 1;
+  return b.seeders - a.seeders || b.qualityWeight - a.qualityWeight || a.index - b.index;
+}
+
+/**
+ * Peso do grupo de qualidade, para ordenar as voltas do rodízio.
+ *
+ * @param {Candidate[]} group - Candidatos da mesma qualidade.
+ * @returns {number}
+ */
+function groupWeight(group) {
+  return group.reduce((weight, candidate) => Math.max(weight, candidate.qualityWeight), 0);
 }
 
 /**
@@ -238,7 +289,7 @@ function classifyCandidate(item, index, media, request, providerName) {
   if (!isPlainObject(item)) throw new Error('item não é objeto');
   if (typeof item.name !== 'string' || item.name.trim() === '') throw new Error('item sem nome de release');
   const name = item.name.trim();
-  if (!hasPortugueseTerm(name)) return {};
+  const portugueseTerm = hasPortugueseTerm(name);
 
   const label = optionLabel(item, index);
   if (item.verifile !== 'verified') {
@@ -292,6 +343,7 @@ function classifyCandidate(item, index, media, request, providerName) {
       quality,
       qualityWeight,
       kind: kind || 'single',
+      portugueseTerm,
     },
   };
 }
@@ -322,7 +374,7 @@ function logTriage(providerName, label, reason) {
  */
 async function confirmAndBuild(candidates, media, request, providerName, localFailures = []) {
   const confirmations = await confirmHashes(candidates.map((candidate) => candidate.hash));
-  const streams = [];
+  const options = [];
   const packs = [];
   const failures = localFailures.slice();
 
@@ -352,14 +404,18 @@ async function confirmAndBuild(candidates, media, request, providerName, localFa
         }
       }
       const classification = classifyTracks(result);
-      if (classification.triage) {
-        console.log(`[${providerName}] Opção ${candidate.label} descartada por triagem: ${classification.triage}`);
-        continue;
-      }
       if (candidate.kind === 'pack') {
-        packs.push({ candidate, result, classification });
+        // Fora de PT/EN a opção nunca é selecionada; não vale ler o .torrent.
+        if (classification.group === 'pt' || classification.group === 'en') {
+          packs.push({ candidate, result, classification });
+        }
       } else {
-        streams.push(buildMagnetStream(candidate, media, request, providerName, classification, result));
+        options.push({
+          stream: buildMagnetStream(candidate, media, request, providerName, classification, result),
+          group: classification.group,
+          seeders: candidate.seeders,
+          index: candidate.index,
+        });
       }
     } catch (error) {
       console.warn(`[${providerName}] Opção ${candidate.label} descartada: ${error.message}`);
@@ -367,14 +423,19 @@ async function confirmAndBuild(candidates, media, request, providerName, localFa
     }
   }
 
-  // Uma única leitura de .torrent por vez, depois da classificação de português.
+  // Uma única leitura de .torrent por vez, depois da classificação de idioma.
   for (const pack of packs) {
     try {
-      const stream = await resolvePack(pack, media, request, providerName);
-      if (stream.triage) {
-        console.log(`[${providerName}] Opção ${pack.candidate.label} descartada por triagem: ${stream.triage}`);
+      const resolved = await resolvePack(pack, media, request, providerName);
+      if (resolved.triage) {
+        console.log(`[${providerName}] Opção ${pack.candidate.label} descartada por triagem: ${resolved.triage}`);
       } else {
-        streams.push(stream.stream);
+        options.push({
+          stream: resolved.stream,
+          group: pack.classification.group,
+          seeders: pack.candidate.seeders,
+          index: pack.candidate.index,
+        });
       }
     } catch (error) {
       console.warn(`[${providerName}] Opção ${pack.candidate.label} descartada: ${error.message}`);
@@ -382,14 +443,46 @@ async function confirmAndBuild(candidates, media, request, providerName, localFa
     }
   }
 
-  const unique = new Map();
-  for (const stream of streams) {
-    if (!unique.has(stream.url)) unique.set(stream.url, stream);
-  }
-  if (unique.size === 0 && failures.length > 0) {
+  const selected = selectByQuality(options);
+  if (selected.length === 0 && failures.length > 0) {
     throw new Error(`Todas as opções falharam: [${failures.join('; ')}]`);
   }
-  return [...unique.values()];
+  return selected.map((option) => option.stream);
+}
+
+/**
+ * Mantém no máximo um stream por qualidade final.
+ *
+ * Em cada qualidade, o grupo `pt` vence `en`; sem português, o inglês preenche a qualidade. `other`
+ * e `unknown` são descartados. Dentro do mesmo grupo, fica o de mais seeders e, no empate, o que
+ * apareceu primeiro na fonte.
+ *
+ * @param {Array<{stream: object, group: string, seeders: number, index: number}>} options - Streams montados.
+ * @returns {Array<{stream: object, group: string, seeders: number, index: number}>} Um por qualidade.
+ */
+function selectByQuality(options) {
+  const groups = new Map();
+  for (const option of options) {
+    if (option.group !== 'pt' && option.group !== 'en') continue;
+    const previous = groups.get(option.stream.quality);
+    if (!previous || isBetterFinalOption(option, previous)) {
+      groups.set(option.stream.quality, option);
+    }
+  }
+  return [...groups.values()];
+}
+
+/**
+ * Compara duas opções da mesma qualidade final.
+ *
+ * @param {{group: string, seeders: number, index: number}} option - Opção nova.
+ * @param {{group: string, seeders: number, index: number}} previous - Opção já guardada.
+ * @returns {boolean} `true` quando a nova deve substituir a anterior.
+ */
+function isBetterFinalOption(option, previous) {
+  if (option.group !== previous.group) return option.group === 'pt';
+  if (option.seeders !== previous.seeders) return option.seeders > previous.seeders;
+  return option.index < previous.index;
 }
 
 /**
@@ -450,7 +543,7 @@ async function resolvePack(pack, media, request, providerName) {
   const url = buildTorrentFileUrl(candidate.hash, index);
   const fileSize = Number.isInteger(file.size) && file.size >= 0 ? formatBytes(file.size) : undefined;
   const packSize = candidate.size ? formatBytes(candidate.size) : undefined;
-  const quality = discoverQuality([candidate.item.resolution, file.path, candidate.item.name, candidate.magnet.dn]);
+  const quality = discoverQuality([file.path, candidate.item.name, candidate.magnet.dn]);
   const details = formatDetails(
     candidate,
     media,

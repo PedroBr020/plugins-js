@@ -66,7 +66,9 @@ const PORTUGUESE_WORD = /\b(?:portuguese|portugues)\b/;
 
 /**
  * @typedef {object} TrackClassification
- * @property {'Dublado'|'Dual Áudio'|'Português (Dialeto Desconhecido)'|'Legendado'|'Legendado (Dialeto Desconhecido)'} language
+ * @property {'pt'|'en'|'other'|'unknown'} group - Grupo interno usado na seleção final.
+ * @property {'Dublado'|'Dublado (Não PT-BR?)'|'Legendado'|'Legendado (Não PT-BR?)'|'Gringo'|'Idioma Desconhecido'} language
+ *   Rótulo exibido no stream.
  * @property {string[]|undefined} formatLanguages - Códigos ISO 639-1 aceitos pelo formatador.
  * @property {string|undefined} message - Descrição das legendas embutidas, quando houver.
  * @property {Array<{url: string, language: string}>|undefined} externalSubtitles - Legendas com URL real fornecida pela fonte.
@@ -121,16 +123,18 @@ export function inspectVerification(data, expectedHash, expectedPostId) {
 /**
  * Classifica áudio e legenda de um resultado Verifile já validado.
  *
- * Precedência: áudio brasileiro confirmado (Dublado ou Dual Áudio), áudio português sem região
- * (`Português (Dialeto Desconhecido)`), e, sem áudio português elegível, legenda portuguesa
- * completa com todos os áudios estrangeiros identificados (Legendado ou dialeto desconhecido).
+ * Grupos internos: `pt` mantém a precedência atual (áudio brasileiro, áudio português sem região e
+ * legenda portuguesa completa); `en` exige ao menos um áudio inglês sem português elegível; `other`
+ * cobre os demais idiomas identificados; `unknown` cobre ausência de evidência. Áudio ou legenda
+ * apenas de Portugal continua fora do grupo PT. `en` e `other` exibem `Gringo`; `unknown` exibe
+ * `Idioma Desconhecido` e é descartado na seleção.
  *
  * @param {object} result - Objeto `result` de `inspectVerification`.
- * @returns {TrackClassification|{ triage: string }} Classificação ou motivo de triagem.
+ * @returns {TrackClassification} Classificação com o grupo, o rótulo e os metadados das faixas.
  * @throws {Error} Se uma faixa tiver campo de tipo inválido ou região portuguesa contraditória.
  * @example
  * const classification = classifyTracks(result);
- * // { language: 'Português (Dialeto Desconhecido)', formatLanguages: ['en'], message: undefined }
+ * // { group: 'pt', language: 'Dublado', formatLanguages: ['pt', 'en'] }
  */
 export function classifyTracks(result) {
   const audio = result.audio.map((track, index) => readTrack(track, `result.audio[${index}]`, false));
@@ -139,36 +143,42 @@ export function classifyTracks(result) {
   const brazilianAudio = audio.some((track) => track.portuguese === 'BR');
   const unknownAudio = audio.some((track) => track.portuguese === 'unknown');
   const europeanAudio = audio.some((track) => track.portuguese === 'PT');
+  const englishAudio = audio.some((track) => track.rawLanguage === 'eng' || track.rawLanguage === 'en');
+  const foreignAudio = audio.some((track) => track.foreign);
 
   let language;
+  let group;
   if (brazilianAudio) {
     language = LANGUAGE.DUBBED;
+    group = 'pt';
   } else if (unknownAudio) {
     language = PORTUGUESE_UNKNOWN;
-  } else if (europeanAudio) {
-    return { triage: 'apenas áudio português europeu, sem áudio brasileiro ou de dialeto desconhecido' };
+    group = 'pt';
   } else {
-    if (audio.length === 0 || !audio.every((track) => track.foreign && track.identified)) {
-      return { triage: 'áudio não comprovadamente estrangeiro para sustentar a legenda portuguesa' };
-    }
     const complete = subtitles.filter((track) => track.complete && track.portuguese !== null);
     const brazilianSubtitle = complete.some((track) => track.portuguese === 'BR');
     const unknownSubtitle = complete.some((track) => track.portuguese === 'unknown');
-    const europeanSubtitle = complete.some((track) => track.portuguese === 'PT');
-    if (brazilianSubtitle) {
-      language = LANGUAGE.SUBTITLED;
-    } else if (unknownSubtitle) {
-      language = SUBTITLED_UNKNOWN;
-    } else if (europeanSubtitle) {
-      return { triage: 'apenas legenda portuguesa europeia' };
+    const identifiedForeignAudio = audio.length > 0 && audio.every((track) => track.foreign && track.identified);
+
+    if (identifiedForeignAudio && (brazilianSubtitle || unknownSubtitle)) {
+      language = brazilianSubtitle ? LANGUAGE.SUBTITLED : SUBTITLED_UNKNOWN;
+      group = 'pt';
+    } else if (englishAudio) {
+      language = LANGUAGE.NON_PT_BR;
+      group = 'en';
+    } else if (foreignAudio || europeanAudio) {
+      language = LANGUAGE.NON_PT_BR;
+      group = 'other';
     } else {
-      return { triage: 'sem áudio português elegível nem legenda portuguesa completa' };
+      language = LANGUAGE.UNKNOWN;
+      group = 'unknown';
     }
   }
 
   return {
+    group,
     language,
-    formatLanguages: formatLanguages(audio, language),
+    formatLanguages: formatLanguages(audio),
     message: embeddedSubtitlesMessage(subtitles),
     externalSubtitles: externalSubtitles(subtitles),
   };
@@ -177,19 +187,19 @@ export function classifyTracks(result) {
 /**
  * Códigos ISO 639-1 dos áudios, sem repetição, aceitos pelo formatador.
  *
- * `pt` é omitido quando o áudio português ficou sem região comprovada, porque o Prism o exibe com
- * bandeira brasileira; o rótulo `language` continua informando o português.
+ * `pt` só entra quando a faixa é brasileira; áudio português sem região ou de Portugal fica fora do
+ * formato, porque o Prism exibe a bandeira brasileira. O rótulo `language` continua informando o
+ * português.
  *
  * @param {TrackInfo[]} audio - Faixas de áudio validadas.
- * @param {string} language - Rótulo principal já classificado.
  * @returns {string[]|undefined} Códigos aceitos ou `undefined` quando não há nenhum.
  */
-function formatLanguages(audio, language) {
+function formatLanguages(audio) {
   const codes = [];
   for (const track of audio) {
     const code = FORMAT_LANGUAGE[track.rawLanguage];
     if (!code) continue;
-    if (code === 'pt' && language === PORTUGUESE_UNKNOWN) continue;
+    if (code === 'pt' && track.portuguese !== 'BR') continue;
     if (!codes.includes(code)) codes.push(code);
   }
   return codes.length > 0 ? codes : undefined;

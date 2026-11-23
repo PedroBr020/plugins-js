@@ -463,26 +463,33 @@ test('2.1 a consulta de série acrescenta temporada e episódio e aceita tvSerie
   assert.equal(new URL(callsTo(movie, 'therarbg.com', '/api/v1/title/')[0].url).search, '');
 });
 
-test('2.2 seleção local reconhece termos delimitados e ignora falsos positivos', async () => {
-  const names = [
-    'Filme.2026.MULTi.POR.1080p',
-    'Filme [PT-BR] 2026',
-    'Filme.PORTUGUÊS.720p',
-    'Filme.pt_br.1080p',
-    'Filme.pt.br.1080p',
-    'Portrait.2026.1080p',
-    'Import.2026.1080p',
-    'Filme.BR-Rip.MULTi.DUAL.Subbed.Dubbed',
+test('2.2 releases sem termo PT entram na seleção e o termo de português prioriza a confirmação', async () => {
+  const items = [
+    movieItem({ id: 'item-0', name: 'Filme.2026.POR.1080p', hash: '1'.repeat(40), seeders: 100, resolution: undefined }),
+    movieItem({ id: 'item-1', name: 'Filme.2026.1080p', hash: '2'.repeat(40), seeders: 200, resolution: undefined }),
+    movieItem({ id: 'item-2', name: 'Portrait.2026.1080p', hash: '3'.repeat(40), seeders: 90, resolution: undefined }),
+    movieItem({ id: 'item-3', name: 'Import.2026.1080p', hash: '4'.repeat(40), seeders: 80, resolution: undefined }),
+    movieItem({ id: 'item-4', name: 'Filme [PT-BR] 2026 1080p', hash: '5'.repeat(40), seeders: 70, resolution: undefined }),
+    movieItem({ id: 'item-5', name: 'Filme.pt_br.1080p', hash: '6'.repeat(40), seeders: 60, resolution: undefined }),
   ];
-  const items = names.map((name, index) => movieItem({ id: `item-${index}`, name, hash: `${String(index + 1).repeat(40)}` }));
   const verifiles = Object.fromEntries(
-    items.map((item) => [item.infoHash, verifilePayload(item, { audio: [audioTrack('por')] })]),
+    items.map((item) => [
+      item.infoHash,
+      verifilePayload(item, { audio: item.id === 'item-1' ? [audioTrack('pob')] : [audioTrack('eng')] }),
+    ]),
   );
   const runner = runtime(makeRoute(movieConfig(items, verifiles)));
   const streams = await runner.getStreams('1263337', 'movie', null, null);
-  assert.equal(streams.length, 5);
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].infoHash, items[1].infoHash);
+  assert.equal(streams[0].language, 'Dublado');
+
   const requested = callsTo(runner, 'therarbg.com', '/api/v1/verifile/').map((call) => new URL(call.url).pathname.split('/')[4]);
-  assert.deepEqual(requested.sort(), items.slice(0, 5).map((item) => item.infoHash).sort());
+  assert.equal(requested.length, 6);
+  assert.deepEqual(requested.slice(0, 3), [items[0].infoHash, items[4].infoHash, items[5].infoHash]);
+  assert.ok(requested.includes(items[1].infoHash));
+  assert.ok(requested.includes(items[2].infoHash));
+  assert.ok(requested.includes(items[3].infoHash));
 });
 
 test('2.3 hash base32 é normalizado e hash divergente não gera stream', async () => {
@@ -512,6 +519,7 @@ test('2.4 orçamento, deduplicação, desempate e ausência de reposição', asy
       hash: String(index + 1).repeat(40),
       seeders: 100 - index,
       qualityScore: 90 - index,
+      resolution: undefined,
     }),
   );
   const verifiles = Object.fromEntries(items.map((item) => [item.infoHash, verifilePayload(item, { audio: [audioTrack('por')] })]));
@@ -522,7 +530,8 @@ test('2.4 orçamento, deduplicação, desempate e ausência de reposição', asy
   const requested = callsTo(runner, 'therarbg.com', '/api/v1/verifile/').map((call) => new URL(call.url).pathname.split('/')[4]);
   assert.equal(requested.length, 6);
   assert.deepEqual(requested, items.slice(0, 6).map((item) => item.infoHash));
-  assert.equal(streams[0].seeders, 100);
+  assert.deepEqual(streams.map((stream) => stream.quality), ['1085p', '1084p', '1083p', '1082p', '1081p', '1080p']);
+  assert.equal(streams[0].seeders, 95);
 });
 
 test('2.5 contagens ausentes, seeders não positivos e Xl do magnet', async () => {
@@ -665,25 +674,37 @@ test('3.3 áudio português sem região vira dialeto desconhecido e o áudio tem
   const base = (audio, subtitles = []) => ({ file: 'Filme.2026.mkv', audio, subtitles });
 
   let classification = classifyTracks(base([audioTrack('por'), audioTrack('eng')]));
+  assert.equal(classification.group, 'pt');
   assert.equal(classification.language, PORTUGUESE_UNKNOWN);
   assert.deepEqual(classification.formatLanguages, ['en']);
   assert.equal(classification.message, undefined);
 
   classification = classifyTracks(base([audioTrack('pob'), audioTrack('eng')]));
+  assert.equal(classification.group, 'pt');
   assert.equal(classification.language, 'Dublado');
   assert.deepEqual(classification.formatLanguages, ['pt', 'en']);
 
-  assert.equal(classifyTracks(base([audioTrack('pob')])).language, 'Dublado');
-  assert.equal(
-    classifyTracks(base([audioTrack('por', { title: 'Português (Brasil)' }), audioTrack('eng')])).language,
-    'Dublado',
-  );
-  assert.equal(
-    classifyTracks(base([audioTrack('por', { title: 'Português (Brasil)' })])).language,
-    'Dublado',
-  );
-  assert.match(classifyTracks(base([audioTrack('por', { title: 'Português (Portugal)' })])).triage, /europeu/);
-  assert.match(classifyTracks(base([audioTrack('pt-pt')])).triage, /europeu/);
+  classification = classifyTracks(base([audioTrack('pob')]));
+  assert.equal(classification.group, 'pt');
+  assert.equal(classification.language, 'Dublado');
+
+  classification = classifyTracks(base([audioTrack('por', { title: 'Português (Brasil)' }), audioTrack('eng')]));
+  assert.equal(classification.language, 'Dublado');
+  classification = classifyTracks(base([audioTrack('por', { title: 'Português (Brasil)' })]));
+  assert.equal(classification.language, 'Dublado');
+
+  classification = classifyTracks(base([audioTrack('por', { title: 'Português (Portugal)' })]));
+  assert.equal(classification.group, 'other');
+  assert.equal(classification.language, 'Gringo');
+  classification = classifyTracks(base([audioTrack('pt-pt')]));
+  assert.equal(classification.group, 'other');
+  assert.equal(classification.language, 'Gringo');
+
+  classification = classifyTracks(base([audioTrack('por', { title: 'Português (Portugal)' }), audioTrack('eng')]));
+  assert.equal(classification.group, 'en');
+  assert.equal(classification.language, 'Gringo');
+  assert.deepEqual(classification.formatLanguages, ['en']);
+
   assert.throws(
     () => classifyTracks(base([audioTrack('por', { title: 'Português (Brasil) e Portugal' })])),
     /Brasil e Portugal/,
@@ -693,6 +714,7 @@ test('3.3 áudio português sem região vira dialeto desconhecido e o áudio tem
     [audioTrack('por'), audioTrack('eng')],
     [subtitleTrack('por', { title: 'Brazilian' })],
   ));
+  assert.equal(classification.group, 'pt');
   assert.equal(classification.language, PORTUGUESE_UNKNOWN);
   assert.match(classification.message, /Português \(Brasil\)/);
 
@@ -721,42 +743,52 @@ test('3.4 legenda completa sustenta Legendado conforme a região e exige áudio 
   const base = (audio, subtitles) => ({ file: 'Filme.2026.mkv', audio, subtitles });
   const english = [audioTrack('eng')];
 
-  assert.equal(
-    classifyTracks(base(english, [subtitleTrack('por', { title: 'Brazilian' })])).language,
-    'Legendado',
-  );
-  const unknown = classifyTracks(base(english, [subtitleTrack('por')]));
-  assert.equal(unknown.language, SUBTITLED_UNKNOWN);
-  assert.match(unknown.message, /dialeto desconhecido/);
+  let classification = classifyTracks(base(english, [subtitleTrack('por', { title: 'Brazilian' })]));
+  assert.equal(classification.group, 'pt');
+  assert.equal(classification.language, 'Legendado');
 
-  assert.match(classifyTracks(base(english, [subtitleTrack('por', { forced: true })])).triage, /completa/);
-  const withoutForced = { lang: 'por', codec: 'subrip', title: null };
-  assert.match(classifyTracks(base(english, [withoutForced])).triage, /completa/);
-  assert.match(
-    classifyTracks(base(english, [subtitleTrack('por', { title: 'Português (Portugal)' })])).triage,
-    /europeia/,
-  );
+  classification = classifyTracks(base(english, [subtitleTrack('por')]));
+  assert.equal(classification.group, 'pt');
+  assert.equal(classification.language, SUBTITLED_UNKNOWN);
+  assert.match(classification.message, /dialeto desconhecido/);
+
+  for (const subtitles of [[subtitleTrack('por', { forced: true })], [{ lang: 'por', codec: 'subrip', title: null }]]) {
+    classification = classifyTracks(base(english, subtitles));
+    assert.equal(classification.group, 'en');
+    assert.equal(classification.language, 'Gringo');
+  }
+
+  classification = classifyTracks(base(english, [subtitleTrack('por', { title: 'Português (Portugal)' })]));
+  assert.equal(classification.group, 'en');
+  assert.equal(classification.language, 'Gringo');
 
   for (const lang of [undefined, 'und']) {
     const und = audioTrack('und');
     if (lang === undefined) delete und.lang;
-    assert.match(
-      classifyTracks(base([und], [subtitleTrack('por', { title: 'Brazilian' })])).triage,
-      /estrangeiro/,
-    );
+    classification = classifyTracks(base([und], [subtitleTrack('por', { title: 'Brazilian' })]));
+    assert.equal(classification.group, 'unknown');
+    assert.equal(classification.language, 'Idioma Desconhecido');
   }
-  assert.match(
-    classifyTracks(base([audioTrack('eng'), audioTrack('und')], [subtitleTrack('por', { title: 'Brazilian' })])).triage,
-    /estrangeiro/,
-  );
-  assert.match(classifyTracks(base([], [subtitleTrack('por', { title: 'Brazilian' })])).triage, /estrangeiro/);
-  assert.match(classifyTracks(base(english, [])).triage, /sem áudio português/);
+
+  classification = classifyTracks(base([audioTrack('eng'), audioTrack('und')], [subtitleTrack('por', { title: 'Brazilian' })]));
+  assert.equal(classification.group, 'en');
+  assert.equal(classification.language, 'Gringo');
+
+  classification = classifyTracks(base([], [subtitleTrack('por', { title: 'Brazilian' })]));
+  assert.equal(classification.group, 'unknown');
+  assert.equal(classification.language, 'Idioma Desconhecido');
+
+  classification = classifyTracks(base(english, []));
+  assert.equal(classification.group, 'en');
+  assert.equal(classification.language, 'Gringo');
 
   const item = movieItem();
   const payload = verifilePayload(item, { audio: [audioTrack('eng')], subtitles: [] });
   const tmdb = moviePayload({ original_language: 'pt', origin_country: ['BR'] });
   const runner = runtime(makeRoute(movieConfig([item], { [HASH_A]: payload }, { tmdb })));
-  assert.deepEqual(await runner.getStreams('1263337', 'movie', null, null), []);
+  const streams = await runner.getStreams('1263337', 'movie', null, null);
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].language, 'Gringo');
   assert.equal(runner.logs.error.length, 0);
 });
 
@@ -783,18 +815,18 @@ test('3.5 legenda embutida é descrita sem virar stream.subtitles e SRT solto n�
   assert.ok(stream.title.includes('Legendas embutidas: Português (Brasil)'));
 
   const pack = seriesItem({ name: 'Breaking.Bad.S05.2160p.POR' });
-  const noPortuguese = verifilePayload(pack, {
+  const englishOnly = verifilePayload(pack, {
     file: 'Breaking.Bad.S05E14.2160p.mkv',
     audio: [audioTrack('eng')],
     subtitles: [],
   });
-  const srtOnly = seriesConfig([pack], { [HASH_A]: noPortuguese }, {
+  const srtOnly = seriesConfig([pack], { [HASH_A]: englishOnly }, {
     torrents: { [HASH_A]: torrent(['Breaking.Bad.S05E14.pt-BR.srt'], [120000]) },
   });
   const onlySeparate = runtime(makeRoute(srtOnly));
   assert.deepEqual(await onlySeparate.getStreams('1396', 'tv', 5, 14), []);
-  assert.equal(callsTo(onlySeparate, 'itorrents.org').length, 0);
-  assert.ok(onlySeparate.logs.log.some((message) => message.includes('sem áudio português')));
+  assert.equal(callsTo(onlySeparate, 'itorrents.org').length, 1);
+  assert.ok(onlySeparate.logs.log.some((message) => message.includes('não identificado no torrent')));
 });
 
 test('3.6 streams preservam metadados e magnet nos três formatos, com ordenação e qualidade desconhecida', async () => {
@@ -874,14 +906,17 @@ test('3.0 fixtures da sondagem preservam as faixas reais sem rede', async () => 
   const { classifyTracks, inspectVerification, PORTUGUESE_UNKNOWN } = await import('../src/therarbg/classify.js');
   const movie = inspectVerification(movieVerifile(), '6ff479e8c37929b883268c6849a56e0caecec8c8', 942153);
   const movieClassification = classifyTracks(movie.result);
+  assert.equal(movieClassification.group, 'pt');
   assert.equal(movieClassification.language, PORTUGUESE_UNKNOWN);
   assert.deepEqual(movieClassification.formatLanguages, ['en', 'es']);
   assert.match(movieClassification.message, /Legendas embutidas: Português \(dialeto desconhecido\)/);
   assert.equal(movie.result.audio.length, 3);
 
   const pack = inspectVerification(seriesVerifile(), '4def9e7e8c5729738d0d24f2af5ce856db5d37d2', '95cd74');
+  assert.equal(classifyTracks(pack.result).group, 'pt');
   assert.equal(classifyTracks(pack.result).language, PORTUGUESE_UNKNOWN);
   const single = inspectVerification(singleVerifile(), 'c14c14c14c14c14c14c14c14c14c14c14c14c14c', '960014');
+  assert.equal(classifyTracks(single.result).group, 'pt');
   assert.equal(classifyTracks(single.result).language, PORTUGUESE_UNKNOWN);
 });
 
@@ -991,6 +1026,8 @@ test('4.2 pacote resolve o arquivo do episódio com uma leitura por hash e sem p
   const byHash = Object.fromEntries(streams.map((stream) => [stream.infoHash, stream]));
   assert.equal(byHash[HASH_A].url, `torrent://${HASH_A}/1`);
   assert.equal(byHash[HASH_B].url, `torrent://${HASH_B}/1`);
+  assert.equal(byHash[HASH_A].quality, '4K');
+  assert.equal(byHash[HASH_B].quality, '1080p');
   assert.equal(byHash[HASH_A].size, '2.00 GB');
   assert.ok(byHash[HASH_A].title.includes('2.00 GB / 2.14 GB'));
   assert.ok(byHash[HASH_A].name.includes('pacote 2.14 GB'));
@@ -1052,4 +1089,56 @@ test('4.3 result.file precisa corresponder ao arquivo do episódio selecionado',
   })));
   assert.deepEqual(await duplicateRunner.getStreams('1396', 'tv', 5, 14), []);
   assert.ok(duplicateRunner.logs.log.some((message) => message.includes('não corresponde ao episódio selecionado')));
+});
+
+test('5.1 seleção final fica em um por qualidade, com português antes do inglês e outros idiomas descartados', async () => {
+  const fourKPt = movieItem({ id: '4k-pt', name: 'Filme.2026.POR.2160p', resolution: '2160p', hash: '1'.repeat(40), seeders: 10 });
+  const fourKEn = movieItem({ id: '4k-en', name: 'Filme.2026.ENG.2160p', resolution: '2160p', hash: '2'.repeat(40), seeders: 100 });
+  const hdEn = movieItem({ id: '1080-en', name: 'Filme.2026.ENG.1080p', resolution: '1080p', hash: '3'.repeat(40), seeders: 20 });
+  const hdPtLow = movieItem({ id: '720-pt-low', name: 'Filme.2026.POR.720p', resolution: '720p', hash: '4'.repeat(40), seeders: 5 });
+  const hdPtHigh = movieItem({ id: '720-pt-high', name: 'Filme.2026.POR.720p', resolution: '720p', hash: '5'.repeat(40), seeders: 30 });
+  const sdRu = movieItem({ id: '480-ru', name: 'Filme.2026.RUS.480p', resolution: '480p', hash: '6'.repeat(40), seeders: 999 });
+  const items = [fourKPt, fourKEn, hdEn, hdPtLow, hdPtHigh, sdRu];
+  const verifiles = {
+    [fourKPt.infoHash]: verifilePayload(fourKPt, { audio: [audioTrack('por')] }),
+    [fourKEn.infoHash]: verifilePayload(fourKEn, { audio: [audioTrack('eng')] }),
+    [hdEn.infoHash]: verifilePayload(hdEn, { audio: [audioTrack('eng')] }),
+    [hdPtLow.infoHash]: verifilePayload(hdPtLow, { audio: [audioTrack('por')] }),
+    [hdPtHigh.infoHash]: verifilePayload(hdPtHigh, { audio: [audioTrack('por')] }),
+    [sdRu.infoHash]: verifilePayload(sdRu, { audio: [audioTrack('rus')] }),
+  };
+  const runner = runtime(makeRoute(movieConfig(items, verifiles)));
+  const streams = await runner.getStreams('1263337', 'movie', null, null);
+  assert.deepEqual(streams.map((stream) => stream.quality), ['4K', '1080p', '720p']);
+  assert.equal(streams[0].infoHash, fourKPt.infoHash);
+  assert.equal(streams[0].language, 'Dublado (Não PT-BR?)');
+  assert.equal(streams[1].infoHash, hdEn.infoHash);
+  assert.equal(streams[1].language, 'Gringo');
+  assert.equal(streams[2].infoHash, hdPtHigh.infoHash);
+  assert.ok(!streams.some((stream) => stream.infoHash === sdRu.infoHash));
+});
+
+test('5.2 pacote e episódio avulso na mesma qualidade deixam só o de mais seeders', async () => {
+  const pack = seriesItem({ id: 'pack', name: 'Breaking.Bad.S05.1080p.POR', hash: HASH_A, seeders: 100 });
+  const single = seriesItem({ id: 'single', name: 'Breaking.Bad.S05E14.1080p.POR', hash: HASH_B, seeders: 10 });
+  const payloads = {
+    [HASH_A]: verifilePayload(pack, {
+      file: 'Breaking.Bad.S05E14.1080p.mkv',
+      audio: [audioTrack('por')],
+      subtitles: [],
+    }),
+    [HASH_B]: verifilePayload(single, {
+      file: 'Breaking.Bad.S05E14.1080p.mkv',
+      audio: [audioTrack('por')],
+      subtitles: [],
+    }),
+  };
+  const runner = runtime(makeRoute(seriesConfig([pack, single], payloads, {
+    torrents: { [HASH_A]: torrent(['Breaking.Bad.S05E14.1080p.mkv'], [FILE_BYTES]) },
+  })));
+  const streams = await runner.getStreams('1396', 'tv', 5, 14);
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].infoHash, HASH_A);
+  assert.equal(streams[0].url, `torrent://${HASH_A}/0`);
+  assert.equal(streams[0].quality, '1080p');
 });

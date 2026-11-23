@@ -47,6 +47,7 @@
 3. `npm run lint` e `npm test` sem falhas novas.
 4. `npm run test:online -- --provider therarbg --record`: rodada de cinco filmes e cinco séries; registrar identidade, streams, falhas e status.
 5. Limitação: a rodada comprova resolução do pacote no Node, não reprodução P2P nem cobertura do acervo.
+6. **Resultado em 23/11/2026.** `node --test test/therarbg.test.js` passou com 25 casos; `npm run lint` e `npm test` passaram com 2101 casos. `npm run build:min` e `npm run test:online -- --provider therarbg --record` no pacote `prism/all/all/all` resultaram em `movie 3/5`, `tv 1/5` e status `🟢 Estável`; a verificação pontual do TMDB `299534` devolveu 4K/1080p `Dublado` e Desconhecida `Gringo`, e a do TMDB `1184918` devolveu 4K/Desconhecida `Gringo` e 1080p `Legendado (Não PT-BR?)`, comprovando a saída em inglês sem release com termo PT.
 
 ## Open Questions
 
