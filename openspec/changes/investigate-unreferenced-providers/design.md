@@ -45,6 +45,10 @@
 5. **Specs de provedor ficarem desatualizadas** → Toda correção de comportamento atualiza a spec do provedor na mesma implementação; a change só é arquivada com as specs coerentes.
 6. **Desativação reduz a cobertura do app** → Melhor uma entrada desativada e explícita do que um provedor que sempre devolve lista vazia; `providers.md` mostra o estado real.
 
+## Evidência online
+
+1. **Kairou** — 2026-11-23, pacote `prism/all/all/all`, `movie 5/5` e `tv 5/5` resolvidos, status `🟢 Estável`; caso de referência `@healthCheck movie 299534`. Nenhuma URL de mídia, credencial ou token registrados.
+
 ## Migration Plan
 
 1. Investigar e registrar a evidência dos seis, começando por Kairou e AnimeZeY.

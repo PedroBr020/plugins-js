@@ -106,8 +106,20 @@ function extractCalls(calls) {
   return calls.filter((call) => new URL(call.url).pathname === '/api/extract');
 }
 
-function bodyOf(call) {
-  return JSON.parse(call.init.body);
+function option(overrides = {}) {
+  const id = overrides.id || 'source-1';
+  return {
+    id,
+    provider: 'iara',
+    serverLabel: 'Servidor 1',
+    kind: 'hls',
+    resolution: '1080p',
+    height: 1080,
+    audioTracks: [{ label: 'Português (Brasil)', language: 'pt-BR' }],
+    subtitles: [],
+    url: `/api/proxy?url=${encodeURIComponent(`https://cdn.exemplo.com/${id}.m3u8`)}`,
+    ...overrides,
+  };
 }
 
 test('carregamento CommonJS sem rede, sem timeout e com validação de entrada', async () => {
@@ -135,81 +147,67 @@ test('carregamento CommonJS sem rede, sem timeout e com validação de entrada',
   assert.match(app.errors[1], /Tipo de mídia inválido/);
 });
 
-test('filme consulta a extração por POST e monta os streams', async () => {
+test('filme consulta a extração por GET e monta os streams', async () => {
   const app = runtime(routeWith(readJson('movie.json')));
   const streams = await app.getStreams(MOVIE_ID, 'movie', null, null);
 
   assert.equal(app.errors.length, 0, app.errors.join('\n'));
   assert.equal(app.warnings.length, 0, app.warnings.join('\n'));
-  assert.equal(streams.length, 6);
-  assert.deepEqual(streams.map((item) => item.quality), ['1080p', '1080p', '1080p', '1080p', '1080p', '1080p']);
-  assert.ok(streams.every((item) => item.language === 'Dublado'));
-  assert.ok(streams.every((item) => item.type === 'mp4'));
-  assert.ok(streams.every((item) => !('provider' in item)));
+  assert.equal(streams.length, 2);
+  assert.deepEqual(streams.map((item) => item.quality), ['1080p', '1080p']);
+  assert.deepEqual(streams.map((item) => item.language), ['Dublado', 'Legendado']);
+  assert.deepEqual(streams.map((item) => item.type), ['hls', 'hls']);
+  assert.deepEqual(streams.map((item) => item.provider), ['Iara · PT-BR Dub', 'Polaris (1080p)']);
   assert.ok(streams.every((item) => !('headers' in item)));
 
-  assert.equal(streams[0].url, 'https://www.kairou.space/api/stream/stream-1/media.mp4');
-  assert.equal(streams[5].url, 'https://www.kairou.space/api/stream/stream-6/media.mp4');
-  assert.equal(streams[0].name, 'Kairou 1080p\n🗣️ Dublado\n🌐 HTTP');
-  assert.equal(streams[0].title, '🗣️ Dublado\n🌐 HTTP');
+  assert.equal(streams[0].url, 'https://www.kairou.space/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fiara-550-movie.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F');
+  assert.equal(streams[1].url, 'https://www.kairou.space/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fpolaris-550-0-0.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F');
+  assert.equal(streams[0].name, 'Kairou 1080p\n🗣️ Dublado\n🌐 HTTP 🔍 Iara · PT-BR Dub');
+  assert.equal(streams[0].title, '🗣️ Dublado\n🌐 HTTP 🔍 Iara · PT-BR Dub');
 
   const calls = extractCalls(app.calls);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, 'https://www.kairou.space/api/extract');
-  assert.equal(calls[0].init.method, 'POST');
-  assert.equal(calls[0].init.headers['Content-Type'], 'application/json');
-  assert.deepEqual(bodyOf(calls[0]), {
-    target: MOVIE_ID,
-    title: 'Clube da Luta',
-    originalTitle: 'Fight Club',
-    isAnime: false,
-    imdbId: 'tt0137523',
-  });
+  assert.equal(calls[0].url, 'https://www.kairou.space/api/extract?type=movie&tmdbId=550&imdbId=tt0137523');
+  assert.equal(calls[0].init.method, 'GET');
+  assert.equal(calls[0].init.body, undefined);
+  assert.equal(calls[0].init.headers['Content-Type'], undefined);
 });
 
-test('episódio envia target com temporada e episódio e usa formato Prism', async () => {
+test('episódio envia a query com temporada e episódio e usa formato Prism', async () => {
   const app = runtime(routeWith(readJson('episode.json')));
   const streams = await app.getStreams(TV_ID, 'tv', 1, 1);
 
   assert.equal(app.errors.length, 0, app.errors.join('\n'));
   assert.equal(app.warnings.length, 0, app.warnings.join('\n'));
-  assert.equal(streams.length, 5);
-  assert.ok(streams.every((item) => item.quality === '1080p'));
-  assert.ok(streams.every((item) => item.language === 'Dublado'));
+  assert.equal(streams.length, 3);
+  assert.deepEqual(streams.map((item) => item.quality), ['1080p', '1080p', 'Desconhecida']);
+  assert.deepEqual(streams.map((item) => item.language), ['Dublado', 'Legendado', 'Dublado']);
+  assert.deepEqual(streams.map((item) => item.type), ['hls', 'hls', 'mp4']);
 
-  assert.deepEqual(bodyOf(extractCalls(app.calls)[0]), {
-    target: `${TV_ID}/1/1`,
-    title: 'Breaking Bad',
-    originalTitle: 'Breaking Bad',
-    isAnime: false,
-    imdbId: 'tt0903747',
-  });
+  assert.equal(
+    extractCalls(app.calls)[0].url,
+    'https://www.kairou.space/api/extract?type=tv&tmdbId=1396&season=1&episode=1&imdbId=tt0903747',
+  );
 
   const prism = runtime(routeWith(readJson('episode.json')), codes.prism);
   const prismStreams = await prism.getStreams(TV_ID, 'tv', 1, 1);
   assert.match(prismStreams[0].title, /^🎬 Breaking Bad \(2008\) T01E01/);
 });
 
-test('anime recebe isAnime e monta as opções da fonte', async () => {
-  const app = runtime(routeWith(readJson('anime.json')));
+test('anime usa a mesma consulta GET, sem campo de corpo específico', async () => {
+  const app = runtime(routeWith(readJson('episode.json')));
   const streams = await app.getStreams(ANIME_ID, 'tv', 1, 1);
 
   assert.equal(app.errors.length, 0, app.errors.join('\n'));
-  assert.equal(streams.length, 6);
-  assert.deepEqual(streams.map((item) => item.quality), ['1080p', '1080p', '1080p', '1080p', '1080p', '720p']);
-  assert.ok(streams.every((item) => item.language === 'Dublado'));
-
-  assert.deepEqual(bodyOf(extractCalls(app.calls)[0]), {
-    target: `${ANIME_ID}/1/1`,
-    title: 'Demon Slayer',
-    originalTitle: '鬼滅の刃',
-    isAnime: true,
-    imdbId: 'tt9335498',
-  });
+  assert.equal(streams.length, 3);
+  assert.equal(
+    extractCalls(app.calls)[0].url,
+    'https://www.kairou.space/api/extract?type=tv&tmdbId=85937&season=1&episode=1&imdbId=tt9335498',
+  );
 });
 
 test('ausência reconhecida devolve lista vazia sem erro', async () => {
-  const app = runtime(routeWith(readJson('empty.json')));
+  const app = runtime(routeWith({ ok: true, sources: [], subtitles: [] }));
   assert.deepEqual(await app.getStreams(MOVIE_ID, 'movie', null, null), []);
   assert.equal(app.errors.length, 0);
   assert.equal(app.warnings.length, 0);
@@ -225,50 +223,48 @@ test('falha HTTP, JSON inválido, recusa e estrutura inesperada sobem até getSt
   assert.deepEqual(await notFound.getStreams(MOVIE_ID, 'movie', null, null), []);
   assert.match(notFound.errors[0], /^\[Kairou\] Falha em movie 550: HTTP 404/);
 
-  const invalidTarget = runtime(routeWith({ status: 400, body: readJson('invalid.json') }));
-  assert.deepEqual(await invalidTarget.getStreams(MOVIE_ID, 'movie', null, null), []);
-  assert.match(invalidTarget.errors[0], /^\[Kairou\] Falha em movie 550: HTTP 400/);
-
   const malformed = runtime(routeWith(read('malformed.json')));
   assert.deepEqual(await malformed.getStreams(MOVIE_ID, 'movie', null, null), []);
   assert.match(malformed.errors[0], /Resposta não é JSON válido/);
 
-  const missing = runtime(routeWith(readJson('missing-streams.json')));
-  assert.deepEqual(await missing.getStreams(MOVIE_ID, 'movie', null, null), []);
-  assert.match(missing.errors[0], /sem "streams" como lista/);
-
-  const refused = runtime(routeWith({ error: 'Título não encontrado no catálogo' }));
+  const refused = runtime(routeWith({ ok: false, error: 'Título não encontrado no catálogo' }));
   assert.deepEqual(await refused.getStreams(MOVIE_ID, 'movie', null, null), []);
-  assert.match(refused.errors[0], /sem "streams" como lista: Título não encontrado no catálogo/);
+  assert.match(refused.errors[0], /Extração recusada pela fonte: Título não encontrado no catálogo/);
 
-  const badSubtitles = runtime(routeWith({ streams: [], subtitles: {} }));
+  const missing = runtime(routeWith({ ok: true }));
+  assert.deepEqual(await missing.getStreams(MOVIE_ID, 'movie', null, null), []);
+  assert.match(missing.errors[0], /sem "sources" como lista/);
+
+  const notObject = runtime(routeWith({ body: '"texto"' }));
+  assert.deepEqual(await notObject.getStreams(MOVIE_ID, 'movie', null, null), []);
+  assert.match(notObject.errors[0], /Resposta da extração não é objeto/);
+
+  const badSubtitles = runtime(routeWith({ ok: true, sources: [], subtitles: {} }));
   assert.deepEqual(await badSubtitles.getStreams(MOVIE_ID, 'movie', null, null), []);
   assert.match(badSubtitles.errors[0], /"subtitles" fora do formato de lista/);
 });
 
 test('4K é descartado por triagem', async () => {
-  const app = runtime(routeWith(readJson('movie-4k.json')));
+  const response = {
+    ok: true,
+    sources: [
+      option({ id: 'height-4k', serverLabel: '4K por altura', height: 2160, resolution: '1080p' }),
+      option({ id: 'label-4k', serverLabel: '4K por rótulo', height: 0, resolution: '4K' }),
+      option({ id: 'full-hd', serverLabel: 'Full HD', height: 1080, resolution: '1080p' }),
+    ],
+    subtitles: [],
+  };
+  const app = runtime(routeWith(response));
   const streams = await app.getStreams(MOVIE_4K_ID, 'movie', null, null);
 
   assert.equal(app.errors.length, 0, app.errors.join('\n'));
   assert.equal(app.warnings.length, 0, app.warnings.join('\n'));
-  assert.deepEqual(streams.map((item) => item.quality), ['1080p', '1080p']);
-  assert.deepEqual(streams.map((item) => item.url), [
-    'https://www.kairou.space/api/stream/fourk-1/media.mp4',
-    'https://www.kairou.space/api/stream/fourk-2/media.mp4',
-  ]);
-  assert.deepEqual(bodyOf(extractCalls(app.calls)[0]), {
-    target: MOVIE_4K_ID,
-    title: 'Duna',
-    originalTitle: 'Dune',
-    isAnime: false,
-    imdbId: 'tt1160419',
-  });
+  assert.deepEqual(streams.map((item) => item.quality), ['1080p']);
+  assert.equal(streams[0].provider, 'Full HD');
 
   const only4k = runtime(routeWith({
-    elapsedMs: 1,
-    cached: false,
-    streams: [readJson('movie-4k.json').streams[2]],
+    ok: true,
+    sources: [option({ id: 'only-4k', height: 2160 })],
     subtitles: [],
   }));
   assert.deepEqual(await only4k.getStreams(MOVIE_4K_ID, 'movie', null, null), []);
@@ -278,49 +274,12 @@ test('4K é descartado por triagem', async () => {
 
 test('opção inválida é isolada, duplicata mantém a primeira e aviso usa o rótulo', async () => {
   const response = {
-    elapsedMs: 1,
-    cached: false,
-    streams: [
-      {
-        id: 'mixed-1',
-        label: 'Servidor 1',
-        audio: 'PT-BR · Dublado',
-        quality: '1080p Full HD',
-        format: 'mp4',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: '/api/stream/mixed-1/media.mp4',
-      },
-      {
-        id: 'mixed-2',
-        label: 'Servidor 2',
-        audio: 'PT-BR · Dublado',
-        quality: '720p HD',
-        format: 'mp4',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: '/api/stream/mixed-2/media.mp4',
-      },
-      {
-        id: 'mixed-bad',
-        label: 'Servidor 3',
-        audio: 'PT-BR · Dublado',
-        quality: '1080p Full HD',
-        format: 'mp4',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: 'javascript:alert(1)',
-      },
-      {
-        id: 'mixed-1-dup',
-        label: 'Servidor 4',
-        audio: 'PT-BR · Dublado',
-        quality: '1080p Full HD',
-        format: 'mp4',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: '/api/stream/mixed-1/media.mp4',
-      },
+    ok: true,
+    sources: [
+      option({ id: 'mixed-1', serverLabel: 'Servidor 1', resolution: '1080p' }),
+      option({ id: 'mixed-2', serverLabel: 'Servidor 2', resolution: '720p', url: '/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fmixed-2.m3u8' }),
+      option({ id: 'mixed-bad', serverLabel: 'Servidor 3', url: 'javascript:alert(1)' }),
+      option({ id: 'mixed-dup', serverLabel: 'Servidor 4', url: '/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fmixed-1.m3u8' }),
     ],
     subtitles: [],
   };
@@ -336,28 +295,10 @@ test('opção inválida é isolada, duplicata mantém a primeira e aviso usa o r
 
 test('todas as opções inválidas sobem como erro agregado', async () => {
   const response = {
-    elapsedMs: 1,
-    cached: false,
-    streams: [
-      {
-        id: 'bad-scheme',
-        label: 'Ruim 1',
-        audio: 'PT-BR · Dublado',
-        quality: '1080p Full HD',
-        format: 'mp4',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: 'javascript:alert(1)',
-      },
-      {
-        id: 'missing-url',
-        label: 'Ruim 2',
-        audio: 'PT-BR · Dublado',
-        quality: '1080p Full HD',
-        format: 'mp4',
-        isPtBr: true,
-        is4k: false,
-      },
+    ok: true,
+    sources: [
+      option({ id: 'bad-scheme', serverLabel: 'Ruim 1', url: 'javascript:alert(1)' }),
+      option({ id: 'missing-url', serverLabel: 'Ruim 2', url: '' }),
     ],
     subtitles: [],
   };
@@ -370,50 +311,17 @@ test('todas as opções inválidas sobem como erro agregado', async () => {
   assert.match(app.errors[0], /Ruim 2: URL de mídia ausente/);
 });
 
-test('formato vira tipo, rótulo de qualidade não resolvido é omitido e resolução local é usada', async () => {
+test('qualidade vem de resolution, height ou descoberta local; tipo vem de kind', async () => {
   const response = {
-    elapsedMs: 1,
-    cached: false,
-    streams: [
-      {
-        id: 'hls',
-        label: 'Servidor 1',
-        audio: 'PT-BR · Dublado',
-        quality: '1080p Full HD',
-        format: 'hls',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: '/api/stream/hls/master.m3u8',
-      },
-      {
-        id: 'no-format',
-        label: 'Servidor 2',
-        audio: 'PT-BR · Dublado',
-        quality: '720p HD',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: '/api/stream/no-format/media.mp4',
-      },
-      {
-        id: 'auto-com-resolucao',
-        label: 'Servidor 3',
-        audio: 'PT-BR · Dublado',
-        quality: 'Auto',
-        format: 'mp4',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: '/api/stream/auto-1/media-720p.mp4',
-      },
-      {
-        id: 'auto-sem-resolucao',
-        label: 'Servidor 4',
-        audio: 'PT-BR · Dublado',
-        quality: 'Auto',
-        format: 'mp4',
-        isPtBr: true,
-        is4k: false,
-        streamUrl: '/api/stream/auto-2/video/a1b2.mp4',
-      },
+    ok: true,
+    sources: [
+      option({ id: 'resolution', resolution: '720p HD', height: 0 }),
+      option({ id: 'height', resolution: 'Auto', height: 480 }),
+      option({ id: 'auto-com-resolucao', resolution: 'Auto', height: 0, url: '/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fvideo-720p.mp4' }),
+      option({ id: 'auto-sem-resolucao', resolution: 'Auto', height: 0, url: '/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fvideo.mp4' }),
+      option({ id: 'uppercase', kind: 'MP4', audioTracks: [] }),
+      option({ id: 'unknown-kind', kind: 'mpegts', audioTracks: [] }),
+      option({ id: 'missing-kind', kind: undefined, audioTracks: [] }),
     ],
     subtitles: [],
   };
@@ -422,66 +330,77 @@ test('formato vira tipo, rótulo de qualidade não resolvido é omitido e resolu
 
   assert.equal(app.errors.length, 0, app.errors.join('\n'));
   assert.equal(app.warnings.length, 0, app.warnings.join('\n'));
-  assert.equal(streams[0].type, 'hls');
-  assert.ok(!('type' in streams[1]));
-  assert.deepEqual(streams.map((item) => item.quality), ['1080p', '720p', '720p', 'Desconhecida']);
+  assert.deepEqual(streams.map((item) => item.quality), ['1080p', '720p', '720p', '480p', 'Desconhecida']);
+  assert.equal(streams[0].type, 'mp4');
+  assert.ok(streams.slice(1).every((item) => item.type === 'hls'));
 });
 
-test('idioma usa isPtBr, áudio e legenda em português', async () => {
-  const base = {
-    quality: '1080p Full HD',
-    format: 'mp4',
-    is4k: false,
-    streamUrl: '/api/stream/language/media.mp4',
-  };
-
+test('idioma usa áudio PT e legenda em português', async () => {
   const ptBr = runtime(routeWith({
-    streams: [{ ...base, id: 'ptbr', label: 'Servidor 1', audio: 'PT-BR · Dublado', isPtBr: true }],
+    ok: true,
+    sources: [option({ id: 'ptbr', audioTracks: [{ label: 'Português (Brasil)', language: 'pt-BR' }] })],
     subtitles: [],
   }));
   assert.equal((await ptBr.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Dublado');
 
-  const gringo = runtime(routeWith({
-    streams: [{ ...base, id: 'gringo', label: 'Servidor 1', audio: 'Inglês · Original', isPtBr: false }],
+  const genericPt = runtime(routeWith({
+    ok: true,
+    sources: [option({ id: 'pt', audioTracks: [{ label: 'Português', language: 'pt' }] })],
     subtitles: [],
   }));
+  assert.equal((await genericPt.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Dublado');
+
+  const ptPt = runtime(routeWith({
+    ok: true,
+    sources: [option({ id: 'ptpt', audioTracks: [{ label: 'Português (Portugal)', language: 'pt-PT' }] })],
+    subtitles: [],
+  }));
+  assert.equal((await ptPt.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Dublado (Não PT-BR?)');
+
+  const foreign = option({ id: 'foreign', audioTracks: [{ label: 'Original', language: 'en' }] });
+
+  const subtitled = runtime(routeWith({
+    ok: true,
+    sources: [foreign],
+    subtitles: [{ id: 'pt-sub', lang: 'pt-BR', label: 'Português', url: '/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fpt.srt' }],
+  }));
+  assert.equal((await subtitled.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Legendado');
+
+  const gringo = runtime(routeWith({ ok: true, sources: [foreign], subtitles: [] }));
   assert.equal((await gringo.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Gringo');
 
-  const foreignDub = runtime(routeWith({
-    streams: [{ ...base, id: 'foreign', label: 'Servidor 1', audio: 'Espanhol · Dublado', isPtBr: false }],
-    subtitles: [],
+  const noAudioWithSubtitle = runtime(routeWith({
+    ok: true,
+    sources: [option({ id: 'no-audio', audioTracks: [] })],
+    subtitles: [{ id: 'pt-sub', lang: 'pt', label: 'Português', url: '/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fpt.srt' }],
   }));
-  assert.equal((await foreignDub.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Dublado (Não PT-BR?)');
+  assert.equal((await noAudioWithSubtitle.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Legendado');
 
-  const missingFlag = runtime(routeWith({
-    streams: [{ ...base, id: 'missing-flag', label: 'Servidor 1', audio: 'PT-BR · Dublado' }],
+  const noAudio = runtime(routeWith({
+    ok: true,
+    sources: [option({ id: 'no-audio', audioTracks: [] })],
     subtitles: [],
   }));
-  assert.equal((await missingFlag.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Dublado');
+  assert.equal((await noAudio.getStreams(MOVIE_ID, 'movie', null, null))[0].language, 'Gringo');
 });
 
 test('legendas do topo são resolvidas, deduplicadas e inválidas são omitidas', async () => {
   const response = {
-    elapsedMs: 1,
-    cached: false,
-    streams: [
-      {
+    ok: true,
+    sources: [
+      option({
         id: 'sub-1',
-        label: 'Servidor 1',
-        audio: 'Inglês · Original',
-        quality: '1080p Full HD',
-        format: 'mp4',
-        isPtBr: false,
-        is4k: false,
-        streamUrl: '/api/stream/sub-1/media.mp4',
-      },
+        serverLabel: 'Servidor 1',
+        audioTracks: [{ label: 'Original', language: 'en' }],
+      }),
     ],
     subtitles: [
-      { id: 'subtitle-1', label: 'Português (Brasil)', lang: 'pt-BR', trackUrl: '/api/subtitles/subtitle-1.vtt' },
-      { id: 'subtitle-2', label: 'English', lang: 'en', url: '/api/subtitles/subtitle-2.vtt' },
-      { id: 'subtitle-2-dup', label: 'English duplicada', lang: 'en', trackUrl: '/api/subtitles/subtitle-2.vtt' },
+      { id: 'subtitle-1', label: 'Português (Brasil)', lang: 'pt-BR', url: '/api/subtitle/subtitle-1.vtt' },
+      { id: 'subtitle-2', label: 'English', lang: 'en', trackUrl: '/api/subtitle/subtitle-2.vtt' },
+      { id: 'subtitle-2-dup', label: 'English duplicada', lang: 'en', trackUrl: '/api/subtitle/subtitle-2.vtt' },
       { id: 'subtitle-bad', label: 'Inválida', lang: 'en', trackUrl: 'javascript:alert(1)' },
       { id: 'subtitle-no-url', label: 'Sem URL', lang: 'pt-BR' },
+      { id: 'subtitle-pb', label: 'Brazilian', lang: 'pb', url: '/api/subtitle/subtitle-pb.vtt' },
     ],
   };
   const app = runtime(routeWith(response));
@@ -490,9 +409,52 @@ test('legendas do topo são resolvidas, deduplicadas e inválidas são omitidas'
   assert.equal(app.errors.length, 0, app.errors.join('\n'));
   assert.equal(app.warnings.length, 0, app.warnings.join('\n'));
   assert.equal(streams[0].language, 'Legendado');
-  assert.equal(streams[0].subtitles.length, 2);
-  assert.deepEqual(streams[0].subtitles.map((item) => item.language), ['Português (Brasil)', 'English']);
-  assert.deepEqual(streams[0].subtitles.map((item) => item.name), ['Português (Brasil)', 'English']);
-  assert.equal(streams[0].subtitles[0].url, 'https://www.kairou.space/api/subtitles/subtitle-1.vtt');
-  assert.equal(streams[0].subtitles[1].url, 'https://www.kairou.space/api/subtitles/subtitle-2.vtt');
+  assert.equal(streams[0].subtitles.length, 3);
+  assert.deepEqual(streams[0].subtitles.map((item) => item.language), ['Português (Brasil)', 'English', 'Português (Brasil)']);
+  assert.deepEqual(streams[0].subtitles.map((item) => item.name), ['Português (Brasil)', 'English', 'Brazilian']);
+  assert.equal(streams[0].subtitles[0].url, 'https://www.kairou.space/api/subtitle/subtitle-1.vtt');
+  assert.equal(streams[0].subtitles[1].url, 'https://www.kairou.space/api/subtitle/subtitle-2.vtt');
+});
+
+test('legendas da própria opção vencem as do topo e legenda inválida não descarta o vídeo', async () => {
+  const response = {
+    ok: true,
+    sources: [
+      option({
+        id: 'own-subs',
+        serverLabel: 'Com legendas próprias',
+        audioTracks: [{ label: 'Original', language: 'en' }],
+        subtitles: [
+          { id: 'own-pt', label: 'Português', lang: 'pt', url: '/api/subtitle/own-pt.vtt' },
+          { id: 'own-bad', label: 'Inválida', lang: 'pt', url: 'javascript:alert(1)' },
+        ],
+      }),
+      option({
+        id: 'empty-own-subs',
+        serverLabel: 'Sem legendas próprias',
+        audioTracks: [{ label: 'Original', language: 'en' }],
+        subtitles: [],
+      }),
+    ],
+    subtitles: [{ id: 'top-en', label: 'English', lang: 'en', url: '/api/subtitle/top-en.vtt' }],
+  };
+  const app = runtime(routeWith(response));
+  const streams = await app.getStreams(MOVIE_ID, 'movie', null, null);
+
+  assert.equal(app.errors.length, 0, app.errors.join('\n'));
+  assert.equal(app.warnings.length, 0, app.warnings.join('\n'));
+  assert.equal(streams[0].language, 'Legendado');
+  assert.deepEqual(streams[0].subtitles.map((item) => item.url), ['https://www.kairou.space/api/subtitle/own-pt.vtt']);
+  assert.equal(streams[1].language, 'Gringo');
+  assert.deepEqual(streams[1].subtitles.map((item) => item.language), ['English']);
+});
+
+test('rótulo do servidor cai para provider quando serverLabel está ausente', async () => {
+  const app = runtime(routeWith({
+    ok: true,
+    sources: [option({ id: 'no-label', serverLabel: undefined, provider: 'coruja' })],
+    subtitles: [],
+  }));
+  const streams = await app.getStreams(MOVIE_ID, 'movie', null, null);
+  assert.equal(streams[0].provider, 'coruja');
 });

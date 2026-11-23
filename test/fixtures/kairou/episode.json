@@ -1,62 +1,119 @@
 {
-  "elapsedMs": 1817,
-  "cached": false,
-  "streams": [
+  "ok": true,
+  "sources": [
     {
-      "id": "episode-1",
-      "label": "Servidor 1",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/episode-1/media.mp4"
+      "id": "iara-1396-1-1",
+      "provider": "iara",
+      "serverLabel": "Iara · PT-BR Dub",
+      "title": "Iara PT-BR Dub HLS",
+      "url": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fiara-1396-1-1.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "proxiedUrl": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fiara-1396-1-1.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "kind": "hls",
+      "resolution": "1080p",
+      "height": 1080,
+      "needsProxy": true,
+      "qualities": [],
+      "audioTracks": [
+        {
+          "label": "Português (Brasil)",
+          "language": "pt-BR"
+        }
+      ],
+      "subtitles": []
     },
     {
-      "id": "episode-2",
-      "label": "Servidor 2",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/episode-2/media.mp4"
+      "id": "zeus-tt0903747-1-1-0",
+      "provider": "zeus",
+      "serverLabel": "Zeus (Auto) · PT-BR Dub",
+      "title": "Zeus (Auto) · PT-BR Dub",
+      "url": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fzeus-tt0903747-1-1-0.mp4&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "proxiedUrl": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fzeus-tt0903747-1-1-0.mp4&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "kind": "mp4",
+      "resolution": "Auto",
+      "height": 0,
+      "needsProxy": true,
+      "qualities": [],
+      "audioTracks": [
+        {
+          "label": "PT-BR Dub",
+          "language": "pt-BR"
+        }
+      ],
+      "subtitles": []
     },
     {
-      "id": "episode-3",
-      "label": "Servidor 3",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/episode-3/media.mp4"
+      "id": "polaris-1396-1-1",
+      "provider": "polaris",
+      "serverLabel": "Polaris (1080p)",
+      "title": "Polaris 1080p",
+      "url": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fpolaris-1396-1-1.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "proxiedUrl": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fpolaris-1396-1-1.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "kind": "hls",
+      "resolution": "1080p",
+      "height": 1080,
+      "needsProxy": true,
+      "qualities": [],
+      "audioTracks": [
+        {
+          "label": "Original",
+          "language": "en"
+        }
+      ],
+      "subtitles": []
     },
     {
-      "id": "episode-4",
-      "label": "Servidor 4",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/episode-4/media.mp4"
-    },
-    {
-      "id": "episode-5",
-      "label": "Servidor 5",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/episode-5/media.mp4"
+      "id": "zephyr-1396-1-1",
+      "provider": "zephyr",
+      "serverLabel": "Zephyr (1080p)",
+      "title": "Zephyr HEVC DASH",
+      "url": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fzephyr-1396-1-1.mpd&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "proxiedUrl": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fzephyr-1396-1-1.mpd&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "kind": "dash",
+      "resolution": "1080p",
+      "height": 1080,
+      "needsProxy": true,
+      "qualities": [],
+      "audioTracks": [
+        {
+          "label": "Original",
+          "language": "en"
+        }
+      ],
+      "subtitles": []
     }
   ],
-  "subtitles": []
+  "subtitles": [
+    {
+      "id": "osv3-4291008",
+      "lang": "pt",
+      "label": "Português (Brasil)",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-4291008.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    },
+    {
+      "id": "osv3-4290498",
+      "lang": "pt",
+      "label": "Português",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-4290498.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    },
+    {
+      "id": "osv3-4290586",
+      "lang": "en",
+      "label": "English",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-4290586.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    },
+    {
+      "id": "osv3-3290690",
+      "lang": "fr",
+      "label": "Français",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-3290690.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    }
+  ]
 }

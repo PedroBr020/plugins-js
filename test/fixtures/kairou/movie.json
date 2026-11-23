@@ -1,74 +1,147 @@
 {
-  "elapsedMs": 0,
-  "cached": true,
-  "resolvedTitle": "Clube da Luta",
-  "streams": [
+  "ok": true,
+  "sources": [
     {
-      "id": "stream-1",
-      "label": "Servidor 1",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/stream-1/media.mp4"
+      "id": "iara-550-movie",
+      "provider": "iara",
+      "serverLabel": "Iara · PT-BR Dub",
+      "title": "Iara PT-BR Dub HLS",
+      "url": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fiara-550-movie.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "proxiedUrl": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fiara-550-movie.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "kind": "hls",
+      "resolution": "1080p",
+      "height": 1080,
+      "needsProxy": true,
+      "qualities": [],
+      "audioTracks": [
+        {
+          "label": "Português (Brasil)",
+          "language": "pt-BR"
+        }
+      ],
+      "subtitles": []
     },
     {
-      "id": "stream-2",
-      "label": "Servidor 2",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/stream-2/media.mp4"
+      "id": "polaris-550-0-0",
+      "provider": "polaris",
+      "serverLabel": "Polaris (1080p)",
+      "title": "Polaris 1080p",
+      "url": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fpolaris-550-0-0.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "proxiedUrl": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fpolaris-550-0-0.m3u8&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "kind": "hls",
+      "resolution": "1080p",
+      "height": 1080,
+      "needsProxy": true,
+      "qualities": [],
+      "audioTracks": [
+        {
+          "label": "Original",
+          "language": "en"
+        }
+      ],
+      "subtitles": []
     },
     {
-      "id": "stream-3",
-      "label": "Servidor 3",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/stream-3/media.mp4"
-    },
-    {
-      "id": "stream-4",
-      "label": "Servidor 4",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/stream-4/media.mp4"
-    },
-    {
-      "id": "stream-5",
-      "label": "Servidor 5",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/stream-5/media.mp4"
-    },
-    {
-      "id": "stream-6",
-      "label": "Servidor 6",
-      "audio": "PT-BR · Dublado",
-      "quality": "1080p Full HD",
-      "codec": "h264",
-      "format": "mp4",
-      "isPtBr": true,
-      "is4k": false,
-      "streamUrl": "/api/stream/stream-6/media.mp4"
+      "id": "zephyr-550-0-0",
+      "provider": "zephyr",
+      "serverLabel": "Zephyr (480p)",
+      "title": "Zephyr HEVC DASH",
+      "url": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fzephyr-550-0-0.mpd&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "proxiedUrl": "/api/proxy?url=https%3A%2F%2Fcdn.exemplo.com%2Fzephyr-550-0-0.mpd&referer=https%3A%2F%2Fplayer.exemplo.com%2F",
+      "kind": "dash",
+      "resolution": "480p",
+      "height": 480,
+      "needsProxy": true,
+      "qualities": [],
+      "audioTracks": [
+        {
+          "label": "Original",
+          "language": "en"
+        }
+      ],
+      "subtitles": []
     }
   ],
-  "subtitles": []
+  "subtitles": [
+    {
+      "id": "osv3-53429",
+      "lang": "pt",
+      "label": "Português (Brasil)",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-53429.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    },
+    {
+      "id": "osv3-24673",
+      "lang": "pt",
+      "label": "Português",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-24673.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    },
+    {
+      "id": "osv3-24667",
+      "lang": "en",
+      "label": "English",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-24667.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    },
+    {
+      "id": "os-28633",
+      "lang": "en",
+      "label": "English",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fos-28633.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles"
+    },
+    {
+      "id": "osv3-23735",
+      "lang": "es",
+      "label": "Español",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-23735.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    },
+    {
+      "id": "osv3-24670",
+      "lang": "ice",
+      "label": "ice",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fosv3-24670.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles v3"
+    },
+    {
+      "id": "os-62543",
+      "lang": "pb",
+      "label": "Brazilian",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fos-62543.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles"
+    },
+    {
+      "id": "os-27422",
+      "lang": "es",
+      "label": "Spanish",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fos-27422.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles"
+    },
+    {
+      "id": "os-67638",
+      "lang": "pb",
+      "label": "Portuguese (BR)",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fos-67638.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles"
+    },
+    {
+      "id": "os-28636",
+      "lang": "is",
+      "label": "Icelandic",
+      "url": "/api/subtitle?url=https%3A%2F%2Fsubs.exemplo.com%2Fos-28636.srt&referer=https%3A%2F%2Fexemplo.com%2F",
+      "format": "srt",
+      "source": "OpenSubtitles"
+    }
+  ]
 }

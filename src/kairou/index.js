@@ -11,6 +11,7 @@ const PROVIDER_NAME = 'Kairou';
  * @param {number|null} season - Temporada para séries.
  * @param {number|null} episode - Episódio para séries.
  * @returns {Promise<object[]>} Streams ordenados; lista vazia em ausência ou falha.
+ * @healthCheck movie 299534
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {

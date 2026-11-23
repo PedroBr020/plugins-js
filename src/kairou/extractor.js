@@ -1,12 +1,12 @@
 /**
- * Extrator do Kairou: consulta a API pública de extração por POST com o ID do TMDB e monta os streams.
+ * Extrator do Kairou: consulta a API pública de extração por GET com o ID do TMDB e monta os streams.
  *
- * O corpo JSON identifica o título pelo `target` (ID do TMDB, com temporada e episódio em série). A
- * resposta já traz as opções resolvidas (HLS e MP4) e as legendas. O provedor preserva a URL de
- * reprodução publicada, inclusive o proxy público `/api/stream/<id>`, porque é ele que entrega a
- * mídia. As opções 4K são descartadas por triagem, pois a fonte as reserva a assinantes. Erros de
- * rede, JSON inválido e estrutura inesperada são lançados; HTTP 200 com `streams: []` é ausência
- * reconhecida.
+ * A consulta envia `type`, `tmdbId` e, em série, temporada e episódio; `imdbId` entra quando o TMDB
+ * o fornece. A resposta traz `sources` com a URL publicada (inclusive o proxy `/api/proxy`), o tipo
+ * (`hls` ou `mp4`), `resolution`/`height`, `audioTracks` e `subtitles`. As opções `dash`, de tipo
+ * desconhecido e 4K são descartadas por triagem, pois a fonte reserva o 4K a assinantes. Erros de
+ * rede, JSON inválido e estrutura inesperada são lançados; HTTP 200 com `ok: true` e `sources: []`
+ * é ausência reconhecida.
  */
 
 import { FORMATTER } from '../_blocks/custom-formatter/index.mjs';
@@ -20,15 +20,18 @@ const SOURCE_URL = 'https://www.kairou.space';
 const EXTRACT_PATH = '/api/extract';
 const FOUR_K = '4K';
 const HTTP_PROTOCOLS = ['http:', 'https:'];
+const STREAM_KINDS = ['hls', 'mp4'];
 
 /**
- * Nomes legíveis das legendas por código de idioma da fonte. Código fora da tabela usa o próprio
- * texto, para não inventar um nome nem perder a legenda.
+ * Nomes legíveis das legendas por código de idioma da fonte. `pb` é o código que a fonte usa para
+ * português do Brasil em parte das legendas. Código fora da tabela usa o próprio texto, para não
+ * inventar um nome nem perder a legenda.
  */
 const SUBTITLE_LANGUAGES = {
   pt: 'Português',
   'pt-br': 'Português (Brasil)',
   'pt-pt': 'Português (Portugal)',
+  pb: 'Português (Brasil)',
   en: 'English',
   'en-us': 'English (US)',
   'en-gb': 'English (UK)',
@@ -77,7 +80,7 @@ const SUBTITLE_LANGUAGES = {
 
 /**
  * @typedef {object} ExtractPayload
- * @property {object[]} streams - Opções de mídia da fonte, na ordem da resposta.
+ * @property {object[]} sources - Opções de mídia da fonte, na ordem da resposta.
  * @property {object[]} subtitles - Legendas do topo da resposta.
  */
 
@@ -86,7 +89,7 @@ const SUBTITLE_LANGUAGES = {
  * @param {StreamRequest} request - Valores que o app passou para `getStreams`.
  * @param {string} providerName - Nome do provedor, exibido pelo formatador em cada stream.
  * @returns {Promise<Stream[]>} Streams encontrados; vazio quando a fonte não tem o título ou só
- *   oferece 4K.
+ *   oferece opções descartadas por triagem.
  * @throws {Error} Em pedido inválido, falha de rede, JSON ou estrutura da resposta, ou quando todas
  *   as opções de mídia falham.
  */
@@ -95,18 +98,16 @@ export async function extractStreams(request, providerName) {
 
   const media = await getMediaInfo({ tmdbId: request.tmdbId, mediaType: request.mediaType });
   const payload = readPayload(
-    await fetchJson(`${SOURCE_URL}${EXTRACT_PATH}`, {
-      method: 'POST',
+    await fetchJson(`${SOURCE_URL}${EXTRACT_PATH}?${extractQuery(request, media)}`, {
       profile: 'api',
-      json: extractBody(request, media),
     }),
   );
-  if (payload.streams.length === 0) return [];
+  if (payload.sources.length === 0) return [];
 
   const streams = [];
   const seen = new Set();
   const causes = [];
-  payload.streams.forEach((option, index) => {
+  payload.sources.forEach((option, index) => {
     const label = optionLabel(option, index);
     try {
       const stream = buildOption(option, payload, media, request, providerName);
@@ -148,39 +149,41 @@ function validateRequest(request) {
 }
 
 /**
- * Monta o corpo JSON da extração com os campos que o site envia.
+ * Monta a query da extração com os campos que o site envia.
  * @param {StreamRequest} request - Pedido validado.
  * @param {MediaInfo} media - Dados do TMDB.
- * @returns {{ target: string, imdbId?: string, title: string, originalTitle: string, isAnime: boolean }}
- *   Corpo da requisição; `imdbId` só entra quando o TMDB o fornece.
+ * @returns {string} Query codificada; `imdbId` só entra quando o TMDB o fornece.
  */
-function extractBody(request, media) {
-  const tmdbId = String(request.tmdbId).trim();
-  const body = {
-    target: request.mediaType === 'tv' ? `${tmdbId}/${request.season}/${request.episode}` : tmdbId,
-    title: media.title,
-    originalTitle: media.originalTitle,
-    isAnime: media.kind === 'anime',
-  };
-  if (media.imdbId) body.imdbId = media.imdbId;
-  return body;
+function extractQuery(request, media) {
+  const parts = [
+    `type=${encodeURIComponent(request.mediaType)}`,
+    `tmdbId=${encodeURIComponent(String(request.tmdbId).trim())}`,
+  ];
+  if (request.mediaType === 'tv') {
+    parts.push(`season=${request.season}`, `episode=${request.episode}`);
+  }
+  if (media.imdbId) parts.push(`imdbId=${encodeURIComponent(media.imdbId)}`);
+  return parts.join('&');
 }
 
 /**
- * Valida o envelope da resposta e separa streams e legendas.
+ * Valida o envelope da resposta e separa fontes e legendas.
  * @param {*} payload - Corpo JSON devolvido pela API.
- * @returns {ExtractPayload} Streams e legendas da resposta.
- * @throws {Error} Se a resposta não for objeto, se `streams` não for lista ou se `subtitles`
- *   estiver presente fora do formato de lista.
+ * @returns {ExtractPayload} Fontes e legendas da resposta.
+ * @throws {Error} Se a resposta não for objeto, se `ok` não for `true`, se `sources` não for lista
+ *   ou se `subtitles` estiver presente fora do formato de lista.
  */
 function readPayload(payload) {
   if (!isPlainObject(payload)) throw new Error('Resposta da extração não é objeto');
-  if (!Array.isArray(payload.streams)) {
+  if (payload.ok !== true) {
     const reason = failureReason(payload);
-    throw new Error(`Resposta da extração sem "streams" como lista${reason ? `: ${reason}` : ''}`);
+    throw new Error(`Extração recusada pela fonte${reason ? `: ${reason}` : ''}`);
+  }
+  if (!Array.isArray(payload.sources)) {
+    throw new Error('Resposta da extração sem "sources" como lista');
   }
   return {
-    streams: payload.streams,
+    sources: payload.sources,
     subtitles: readSubtitleList(payload.subtitles),
   };
 }
@@ -198,7 +201,7 @@ function readSubtitleList(value) {
 }
 
 /**
- * Motivo informado pela fonte em uma resposta sem `streams`.
+ * Motivo informado pela fonte em uma resposta recusada.
  * @param {object} payload - Corpo JSON da resposta.
  * @returns {string} Texto do motivo ou string vazia.
  */
@@ -211,122 +214,176 @@ function failureReason(payload) {
 }
 
 /**
- * Monta uma opção de mídia. Opção 4K retorna `null` por triagem, sem contar como falha.
- * @param {*} option - Item de `streams`.
+ * Monta uma opção de mídia. Opção 4K, DASH ou de tipo desconhecido retorna `null` por triagem, sem
+ * contar como falha.
+ * @param {*} option - Item de `sources`.
  * @param {ExtractPayload} payload - Resposta validada.
  * @param {MediaInfo} media - Dados do TMDB.
  * @param {StreamRequest} request - Pedido validado.
  * @param {string} providerName - Nome do provedor para o formatador.
- * @returns {Stream|null} Stream montado ou null quando a opção é 4K.
+ * @returns {Stream|null} Stream montado ou null quando a opção é descartada por triagem.
  * @throws {Error} Se a opção for inválida ou `buildStream` rejeitar os campos.
  */
 function buildOption(option, payload, media, request, providerName) {
   if (!isPlainObject(option)) throw new Error('Opção de mídia inválida');
   if (isFourK(option)) return null;
 
+  const type = streamType(option);
+  if (type === null) return null;
+
+  const subtitleItems = subtitleList(option, payload);
+  const subtitles = readSubtitles(subtitleItems);
   const fields = {
-    url: httpUrl(option.streamUrl),
+    url: httpUrl(text(option.url) || option.proxiedUrl),
     format: formatDetails(providerName, media, request),
+    language: streamLanguage(option, subtitleItems),
+    type,
   };
   const quality = qualityFromOption(option);
   if (quality) fields.quality = quality;
-  const language = streamLanguage(option, payload);
-  if (language) fields.language = language;
-  const type = streamType(option);
-  if (type) fields.type = type;
-  const subtitles = subtitlesFor(payload);
+  const provider = text(option.serverLabel) || text(option.provider);
+  if (provider) fields.provider = provider;
   if (subtitles.length > 0) fields.subtitles = subtitles;
 
   return buildStream(fields);
 }
 
 /**
- * Texto de qualidade da fonte quando ele é uma resolução reconhecível. Rótulos como "Auto" não
- * declaram qualidade: o campo é omitido e `buildStream` descobre localmente, sem descartar o stream.
- * @param {object} option - Item de `streams`.
+ * Texto de qualidade da fonte: `resolution` quando declara uma resolução reconhecível e, na falta
+ * dela, `height` numérico. Rótulos como "Auto" e altura zero não declaram qualidade: o campo é
+ * omitido e `buildStream` descobre localmente, sem descartar o stream.
+ * @param {object} option - Item de `sources`.
  * @returns {string} Texto de qualidade ou string vazia.
  */
 function qualityFromOption(option) {
-  const quality = text(option.quality);
-  if (!quality) return '';
-  try {
-    normalizeQuality(quality);
-    return quality;
-  } catch {
-    return '';
+  const resolution = text(option.resolution);
+  if (resolution) {
+    try {
+      normalizeQuality(resolution);
+      return resolution;
+    } catch {
+      // Rótulo sem resolução; tenta a altura numérica antes de omitir.
+    }
   }
+  const { height } = option;
+  if (Number.isInteger(height) && height > 0) {
+    try {
+      return normalizeQuality(height);
+    } catch {
+      return '';
+    }
+  }
+  return '';
 }
 
 /**
  * Indica se a fonte reserva a opção a assinantes (4K).
- * @param {object} option - Item de `streams`.
- * @returns {boolean} `true` para `is4k: true` ou qualidade normalizada "4K".
+ * @param {object} option - Item de `sources`.
+ * @returns {boolean} `true` para altura maior ou igual a 2160 ou resolução normalizada "4K".
  */
 function isFourK(option) {
-  if (option.is4k === true) return true;
-  const quality = text(option.quality);
-  if (!quality) return false;
+  if (Number.isInteger(option.height) && option.height >= 2160) return true;
+  const resolution = text(option.resolution);
+  if (!resolution) return false;
   try {
-    return normalizeQuality(quality) === FOUR_K;
+    return normalizeQuality(resolution) === FOUR_K;
   } catch {
     return false;
   }
 }
 
 /**
- * Classifica o áudio da opção e, sem dublagem, se há legenda em português.
- * @param {object} option - Item de `streams`.
- * @param {ExtractPayload} payload - Resposta validada.
- * @returns {string|null} Membro de `LANGUAGE` ou null quando a fonte não informa áudio nem `isPtBr`.
+ * Tipo do stream informado pela fonte em `kind`. Somente `hls` e `mp4` são aproveitados; `dash` e
+ * tipo desconhecido são triagem.
+ * @param {object} option - Item de `sources`.
+ * @returns {string|null} Tipo do stream ou null quando a opção deve ser descartada.
  */
-function streamLanguage(option, payload) {
-  const audio = text(option.audio);
-  if (option.isPtBr === true) return LANGUAGE.DUBBED;
-  if (option.isPtBr === false) {
-    if (/dublado|dubbed/i.test(audio)) return LANGUAGE.DUBBED_NON_PT_BR;
-    return offersPortugueseSubtitles(payload) ? LANGUAGE.SUBTITLED : LANGUAGE.NON_PT_BR;
+function streamType(option) {
+  const kind = text(option.kind).toLowerCase();
+  return STREAM_KINDS.includes(kind) ? kind : null;
+}
+
+/**
+ * Idiomas declarados nas faixas de áudio da opção.
+ * @param {object} option - Item de `sources`.
+ * @returns {string[]} Códigos não vazios, na ordem da fonte.
+ */
+function audioLanguages(option) {
+  if (!Array.isArray(option.audioTracks)) return [];
+  return option.audioTracks
+    .map((track) => (isPlainObject(track) ? text(track.language) : ''))
+    .filter(Boolean);
+}
+
+/**
+ * Classifica o idioma pela dublagem e, sem áudio português, pela legenda em português.
+ * @param {object} option - Item de `sources`.
+ * @param {object[]} subtitles - Legendas disponíveis para a opção (próprias ou do topo).
+ * @returns {string} Membro de `LANGUAGE`.
+ */
+function streamLanguage(option, subtitles) {
+  const languages = audioLanguages(option);
+  if (languages.some(isPortugueseAudio)) {
+    return languages.some(isBrazilianPortugueseAudio) ? LANGUAGE.DUBBED : LANGUAGE.DUBBED_NON_PT_BR;
   }
-  if (/pt[-_ ]?br/i.test(audio)) return LANGUAGE.DUBBED;
-  if (/dublado|dubbed/i.test(audio)) return LANGUAGE.DUBBED_NON_PT_BR;
-  if (offersPortugueseSubtitles(payload)) return LANGUAGE.SUBTITLED;
-  return audio ? LANGUAGE.NON_PT_BR : null;
+  return offersPortugueseSubtitles(subtitles) ? LANGUAGE.SUBTITLED : LANGUAGE.NON_PT_BR;
 }
 
 /**
- * Indica se a resposta oferece legenda em português.
- * @param {ExtractPayload} payload - Resposta validada.
- * @returns {boolean} `true` para legenda com `lang` "pt" ou "pt-BR".
+ * Indica se o código de áudio é português (Brasil ou Portugal).
+ * @param {*} value - Código recebido em `audioTracks[].language`.
+ * @returns {boolean} `true` para "pt", "pt-BR", "pt_BR" e "pt-PT".
  */
-function offersPortugueseSubtitles(payload) {
-  return payload.subtitles.some((item) => isPlainObject(item) && isPortugueseLang(item.lang));
+function isPortugueseAudio(value) {
+  return /^pt(?:[-_ ]?(?:br|pt))?$/i.test(text(value));
 }
 
 /**
- * Indica se o código de idioma da legenda é português do Brasil ou português sem região.
- * @param {*} value - Código recebido em `lang`.
+ * Indica se o código de áudio é português do Brasil ou português sem região.
+ * @param {*} value - Código recebido em `audioTracks[].language`.
  * @returns {boolean} `true` para "pt", "pt-BR", "pt_BR" e "ptbr".
  */
-function isPortugueseLang(value) {
+function isBrazilianPortugueseAudio(value) {
   return /^pt(?:[-_ ]?br)?$/i.test(text(value));
 }
 
 /**
- * Tipo do stream informado pela fonte em `format`.
- * @param {object} option - Item de `streams`.
- * @returns {string|null} Tipo do stream ou null quando não há informação.
+ * Legendas da própria opção ou, quando ela não publica nenhuma, as legendas do topo da resposta.
+ * @param {object} option - Item de `sources`.
+ * @param {ExtractPayload} payload - Resposta validada.
+ * @returns {object[]} Lista de legendas brutas.
  */
-function streamType(option) {
-  const declared = text(option.format);
-  return declared || null;
+function subtitleList(option, payload) {
+  return Array.isArray(option.subtitles) && option.subtitles.length > 0
+    ? option.subtitles
+    : payload.subtitles;
 }
 
 /**
- * Legendas do topo da resposta.
- * @param {ExtractPayload} payload - Resposta validada.
- * @returns {object[]} Legendas válidas, sem URL repetida.
+ * Indica se a lista de legendas oferece legenda em português com URL válida.
+ * @param {object[]} list - Lista de legendas brutas.
+ * @returns {boolean} `true` para legenda em português aproveitável.
  */
-function subtitlesFor(payload) {
-  return readSubtitles(payload.subtitles);
+function offersPortugueseSubtitles(list) {
+  return list.some((item) => {
+    if (!isPlainObject(item) || !isPortugueseSubtitleLang(item.lang)) return false;
+    try {
+      httpUrl(subtitleUrl(item));
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * Indica se o código de idioma da legenda é português.
+ * @param {*} value - Código recebido em `lang`.
+ * @returns {boolean} `true` para "pt", "pt-BR", "pt_BR", "ptbr" e "pb".
+ */
+function isPortugueseSubtitleLang(value) {
+  const code = text(value);
+  return /^pt(?:[-_ ]?br)?$/i.test(code) || /^pb$/i.test(code);
 }
 
 /**
@@ -415,13 +472,13 @@ function formatDetails(providerName, media, request) {
 }
 
 /**
- * Rótulo da opção nas mensagens: `label` legível da fonte ou posição na lista.
- * @param {*} option - Item de `streams`.
+ * Rótulo da opção nas mensagens: `serverLabel` da fonte, `label` legado ou posição na lista.
+ * @param {*} option - Item de `sources`.
  * @param {number} index - Posição a partir de zero.
  * @returns {string} Rótulo estável para o aviso.
  */
 function optionLabel(option, index) {
-  const label = isPlainObject(option) ? text(option.label) : '';
+  const label = isPlainObject(option) ? text(option.serverLabel) || text(option.label) : '';
   return label || String(index + 1);
 }
 
