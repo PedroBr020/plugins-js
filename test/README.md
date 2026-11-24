@@ -21,7 +21,7 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 2. Cada título identifica `tmdbId`, `title`, `year` e `tags`. Filmes não têm coordenadas de episódio; séries acrescentam `season` e `episode` positivos de um episódio já lançado. O mesmo `tmdbId` pode existir nos dois catálogos, mas não se repete dentro do mesmo tipo.
 3. A referência de popularidade (`popularitySource`), a data de curadoria (`curatedAt`), a revisão (`revision`) e a referência de conferência dos IDs (`verificationSource`) ficam versionadas no próprio catálogo. O ranking é um recorte datado, não uma promessa de atualização automática.
 4. As tags são curadas em kebab-case (`anime`, `dorama` e outras que forem necessárias). Elas não criam tipos de mídia: o escopo continua sendo `supportedTypes` do manifest.
-5. `test/online/profiles.json` mapeia um provedor ao seu nicho exclusivo. Sem entrada, o provedor é generalista e usa todos os candidatos do tipo. Hoje `animefire`, `dattebayo` e os demais provedores de anime usam `exclusiveTag: "anime"`; Doramogo, Doramas Online e SeuDorama usam `exclusiveTag: "dorama"`; o NoveFlix usa `exclusiveTag: "novela"`; o Baixar Filmes Via-Torrent usa `exclusiveTag: "anos-2mil"`, com filmes de 2000 a 2015. Os provedores sem entrada seguem generalistas.
+5. `test/online/profiles.json` mapeia um provedor ao seu nicho exclusivo. Sem entrada, o provedor é generalista e usa todos os candidatos do tipo. Hoje `animefire`, `dattebayo` e os demais provedores de anime usam `exclusiveTag: "anime"`; Doramogo, Doramas Online e SeuDorama usam `exclusiveTag: "dorama"`; o NoveFlix usa `exclusiveTag: "novela"`; o Baixar Filmes Via-Torrent usa `exclusiveTag: "anos-2mil"`, com filmes de 2000 a 2015; o AmyFlix usa `exclusiveTag: "gl"`, com filmes e séries GL. Os provedores sem entrada seguem generalistas.
 6. Um perfil exclusivo precisa manter ao menos cinco candidatos elegíveis por tipo suportado. Exemplo de formato, validado pelo teste:
 
 ```json
@@ -33,7 +33,7 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 ## Resumo em providers.md
 
 1. A tabela de `providers.md` resume o status atual e a data da última verificação. Os indicadores são `🟢` para `Estável`, `🔵` para `Parcial`, `🔴` para `Instável`, `🟠` para `Não verificado`. Não há status de provedor desativado: o provedor inviável sai do manifest e entra em `rejected-providers.md`. A coluna de data mostra apenas `AAAA-MM-DD`.
-2. As colunas `movie` e `tv` resumem os títulos resolvidos por tipo. As colunas de nicho (`anime`, `dorama`, `novela`, `donghua` e `anos-2mil`) resumem os casos que têm a tag correspondente nos dois tipos. Os significados de ✅, ❌ e `—` estão nas [regras de registro](../docs/tests.md#8-resumo-e-registro).
+2. As colunas `movie` e `tv` resumem os títulos resolvidos por tipo. As colunas de nicho (`anime`, `dorama`, `novela`, `donghua`, `anos-2mil` e `gl`) resumem os casos que têm a tag correspondente nos dois tipos. Os significados de ✅, ❌ e `—` estão nas [regras de registro](../docs/tests.md#8-resumo-e-registro).
 3. `--record` substitui o resumo anterior na linha do provedor, inclusive após uma tentativa inconclusiva. O relatório local guarda os detalhes da execução. Sem a opção, nenhum arquivo versionado é alterado.
 4. Ao alterar o pacote, o perfil ou os catálogos, rode novamente a verificação ou deixe o provedor ativo como `Não verificado` com os resultados anteriores limpos. O teste `test/providers-catalog.test.js` confere a tabela contra o manifest.
 

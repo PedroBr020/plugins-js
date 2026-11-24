@@ -5,7 +5,7 @@
 import { DEFAULT_SAMPLE_SIZE, OUTCOMES, STATUSES, statusForTypes } from './classify.mjs';
 
 const MEDIA_TYPES = ['movie', 'tv'];
-const NICHES = ['anime', 'dorama', 'novela', 'donghua', 'anos-2mil'];
+const NICHES = ['anime', 'dorama', 'novela', 'donghua', 'anos-2mil', 'gl'];
 const CATALOGS = [...MEDIA_TYPES, ...NICHES];
 const HEADERS = ['Provedor', ...CATALOGS, 'Tipo', 'Status', 'Última verificação'];
 const HEADER = formatRow(HEADERS);

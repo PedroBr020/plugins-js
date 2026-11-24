@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-11-23.1",
+  "revision": "2026-11-23.2",
   "curatedAt": "2026-11-23",
   "providers": {
     "animefire": {
@@ -28,6 +28,7 @@
     "anizero": { "exclusiveTag": "anime" },
     "superanimes": { "exclusiveTag": "anime" },
     "topanimes": { "exclusiveTag": "anime" },
-    "baixarfilmestorrent123": { "exclusiveTag": "anos-2mil" }
+    "baixarfilmestorrent123": { "exclusiveTag": "anos-2mil" },
+    "amyflix": { "exclusiveTag": "gl" }
   }
 }

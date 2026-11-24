@@ -53,6 +53,11 @@
     { "tmdbId": "76572", "title": "Douluo Dalu (Soul Land)", "year": 2018, "tags": ["donghua"], "season": 1, "episode": 1 },
     { "tmdbId": "124003", "title": "Perfect World [Wanmei Shijie]", "year": 2021, "tags": ["donghua"], "season": 1, "episode": 1 },
     { "tmdbId": "223911", "title": "Renegade Immortal", "year": 2023, "tags": ["donghua"], "season": 1, "episode": 1 },
-    { "tmdbId": "79481", "title": "Doupo Cangqiong", "year": 2017, "tags": ["donghua"], "season": 2, "episode": 1 }
+    { "tmdbId": "79481", "title": "Doupo Cangqiong", "year": 2017, "tags": ["donghua"], "season": 2, "episode": 1 },
+    { "tmdbId": "320695", "title": "A Terceira", "year": 2026, "tags": ["gl"], "season": 1, "episode": 1 },
+    { "tmdbId": "307427", "title": "Pelas Regras Dela", "year": 2026, "tags": ["gl"], "season": 1, "episode": 1 },
+    { "tmdbId": "307831", "title": "Amor em Construção", "year": 2026, "tags": ["gl"], "season": 1, "episode": 1 },
+    { "tmdbId": "261846", "title": "Na Caça do Amor", "year": 2024, "tags": ["gl"], "season": 1, "episode": 1 },
+    { "tmdbId": "292256", "title": "Seja Meu Anjo", "year": 2026, "tags": ["gl"], "season": 1, "episode": 1 }
   ]
 }
