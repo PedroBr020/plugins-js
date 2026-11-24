@@ -7,7 +7,7 @@ Localizar filmes e episódios de anime no índice público do AnimeZeY a partir 
 
 ### Requirement: Busca no índice por título e coordenadas
 
-O provedor SHALL consultar `POST https://animezey16082023.animezey16082023.workers.dev/1:search` com corpo JSON `{ q, page_token: null, page_index: 0 }` e validar a resposta `{ nextPageToken, curPageIndex, data: { files[] } }`. Os workers `1.animezey23112022.workers.dev` e `1.animezeydl.workers.dev` SHALL NOT ser usados como fallback enquanto estiverem limitados ou sem download reproduzível; `429`, `5xx` e falha de transporte do worker em uso são falhas, não ausência.
+O provedor SHALL consultar `POST https://animezey16082023.animezey16082023.workers.dev/1:search` com JSON `{ q, page_token: null, page_index: 0 }` e validar `{ nextPageToken, curPageIndex, data: { files[] } }`. Em filme, a busca SHALL somar título PT-BR, título original e títulos romaji do TMDB, até seis termos. Os workers `1.animezey23112022.workers.dev` e `1.animezeydl.workers.dev` SHALL NOT ser fallback; `429`, `5xx` e falha de transporte do worker em uso são falhas, não ausência.
 
 #### Scenario: Busca de filme pelo título e ano
 
@@ -18,6 +18,11 @@ O provedor SHALL consultar `POST https://animezey16082023.animezey16082023.worke
 
 - **WHEN** o pedido é S02E01 de uma série e a busca devolve `[Anitsu] Jujutsu Kaisen - S02E01 [BD 1080p x265 FLAC] [DUAL].mkv`
 - **THEN** o provedor aceita o arquivo como candidato do episódio.
+
+#### Scenario: Filme encontrado apenas pelo título romaji
+
+- **WHEN** o pedido é "Princesa Mononoke" (1997), o título PT-BR não devolve arquivo de vídeo e o título romaji "Mononoke Hime" devolve `Mononoke Hime BD (1920x1040) Dual Audio 5.1.mkv`
+- **THEN** o provedor consulta o romaji e aceita o arquivo como candidato do filme.
 
 #### Scenario: Falha do primário não usa o secundário
 
@@ -31,7 +36,7 @@ O provedor SHALL consultar `POST https://animezey16082023.animezey16082023.worke
 
 ### Requirement: Validação de identidade, tipo e coordenadas
 
-O provedor SHALL aceitar o arquivo somente quando o nome, depois de remover grupos e tags de release, corresponder ao título do TMDB e às coordenadas pedidas: `SxxExx`, `xxExx` ou o número do episódio para série; título e ano (quando o nome trouxer ano) para filme. Arquivo com temporada, episódio ou título divergente SHALL ser descartado.
+O provedor SHALL aceitar o arquivo somente quando o nome, depois de remover grupos, tags de release e pares de resolução `NNNNxNNNN`, corresponder ao título do TMDB e às coordenadas pedidas: `SxxExx`, `xxExx` ou o número do episódio para série; para filme, a comparação SHALL usar o trecho anterior ao primeiro ano compatível com o ano do TMDB (tolerância de um ano) e SHALL descartar arquivo com temporada, episódio, título ou ano divergente.
 
 #### Scenario: Resultado fuzzy de outra obra é descartado
 
@@ -47,6 +52,21 @@ O provedor SHALL aceitar o arquivo somente quando o nome, depois de remover grup
 
 - **WHEN** o pedido é o filme de 1988 e o nome do arquivo traz um ano diferente em mais de um ano
 - **THEN** o provedor descarta o arquivo, mesmo com título parecido.
+
+#### Scenario: Metadados depois do ano não impedem o filme
+
+- **WHEN** o pedido é "Akira" (1988) e a busca devolve `Akira 1988 Penta Bluray1080p.mkv`
+- **THEN** o título comparado é "Akira" e o arquivo é aceito.
+
+#### Scenario: Resolução não é lida como ano
+
+- **WHEN** o pedido é "Princesa Mononoke" (1997) e o nome do arquivo traz `(1920x1040)` sem outro ano de quatro dígitos
+- **THEN** o provedor não trata `1920` como ano e decide pelo título.
+
+#### Scenario: Ano presente no título do filme
+
+- **WHEN** o pedido é um filme cujo título traz um ano (por exemplo, "Blade Runner 2049", 2017) e o nome do arquivo traz `2049` e `2017`
+- **THEN** o provedor usa `2017`, compatível com o TMDB, como ano de lançamento e aceita o título anterior a ele.
 
 #### Scenario: Arquivo sem coordenadas em pedido de série
 
