@@ -29,3 +29,10 @@ O runner calcula a classificação e grava o relatório antes de registrar a lin
 1. Retirar as duas células do cabeçalho, do separador e de todas as linhas de `providers.md`. Comparar as dez células restantes de cada linha com o estado anterior à migração.
 2. Atualizar o utilitário, as suítes e a documentação no mesmo conjunto de alterações. Usar relatórios controlados nos testes de registro para reproduzir resultados positivos, negativos e inconclusivos.
 3. Para reverter a mudança, restaurar juntos o formato anterior da tabela e os consumidores do Markdown.
+
+## Validação
+
+1. **Migração de 2026-11-23:** `providers.md` passou de 12 para 10 colunas em 56 linhas de provedor. A comparação com a cópia anterior à migração (`git show HEAD:providers.md`) confirmou a mesma ordem de IDs, os mesmos resultados por catálogo e as mesmas datas.
+2. **Testes offline:** `npm run lint` passou sem erros; `npm test` passou com 2142 testes e zero falhas. As suítes da mudança passaram isoladas: `test/providers-catalog.test.js` (5/5) e `test/online-record.test.js`, `test/online-cli.test.js`, `test/online-classify.test.js` e `test/online-report.test.js` (37/37).
+3. **Formato controlado:** `test/online-record.test.js` grava em diretório temporário (`createTempDir`) e cobre registro positivo, substituição por resultado negativo ou inconclusivo, tipo fora do escopo, alteração de uma única linha, idempotência e rejeição de variante filtrada. `test/providers-catalog.test.js` rejeita as colunas extras `Tipo` e `Status` do formato anterior.
+4. **OpenSpec:** `openspec validate remover-tipo-e-status-do-catalogo-de-provedores --strict` retornou a mudança como válida.

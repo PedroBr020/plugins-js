@@ -2,20 +2,14 @@
  * Leitura, apresentação e conferência da tabela de `providers.md`.
  */
 
-import { DEFAULT_SAMPLE_SIZE, OUTCOMES, STATUSES, statusForTypes } from './classify.mjs';
+import { DEFAULT_SAMPLE_SIZE, OUTCOMES } from './classify.mjs';
 
 const MEDIA_TYPES = ['movie', 'tv'];
 const NICHES = ['anime', 'dorama', 'novela', 'donghua', 'anos-2mil', 'gl'];
 const CATALOGS = [...MEDIA_TYPES, ...NICHES];
-const HEADERS = ['Provedor', ...CATALOGS, 'Tipo', 'Status', 'Última verificação'];
+const HEADERS = ['Provedor', ...CATALOGS, 'Última verificação'];
 const HEADER = formatRow(HEADERS);
 const SEPARATOR = formatRow(HEADERS.map(() => '---'));
-const STATUS_EMOJI = {
-  [STATUSES.STABLE]: '🟢',
-  [STATUSES.PARTIAL]: '🔵',
-  [STATUSES.UNSTABLE]: '🔴',
-  [STATUSES.UNVERIFIED]: '🟠',
-};
 const FORBIDDEN = /\b(?:https?:\/\/|magnet:\?)|(?:api[_-]?key|token|secret|password|authorization|cookie|signature|sig|expires)=|\b[a-f0-9]{64}\b/i;
 
 /**
@@ -40,24 +34,21 @@ export function readProvidersTable(markdown) {
     const [, idCell, ...data] = cells;
     const id = idCell.match(/^`([a-z0-9-]+)`$/)?.[1];
     const results = Object.fromEntries(CATALOGS.map((catalog, index) => [catalog, data[index]]));
-    const [type, statusDisplay, date] = data.slice(CATALOGS.length);
+    const [date] = data.slice(CATALOGS.length);
     if (!id || !/^(\d{4}-\d{2}-\d{2}|—)$/.test(date)) {
       throw new Error(`linha inválida na tabela de providers.md: "${idCell}"`);
     }
-    if (type !== 'P2P' && type !== 'HTTP') {
-      throw new Error(`tipo de entrega inválido para "${id}": "${type}"`);
-    }
-    return { line, id, results, type, statusDisplay, date };
+    return { line, id, results, date };
   });
 }
 
 /**
  * Renderiza o resumo público de uma rodada.
- * @param {{id: string, type: string}} row - Identificação e tipo de entrega do provedor.
- * @param {{provider: object, cases: object[], summary: object, generatedAt: string}} report - Rodada online.
+ * @param {{id: string}} row - Identificação do provedor.
+ * @param {{provider: object, cases: object[], generatedAt: string}} report - Rodada online.
  * @returns {string} Linha Markdown.
  */
-export function renderProviderRow({ id, type }, { provider, cases, summary, generatedAt }) {
+export function renderProviderRow({ id }, { provider, cases, generatedAt }) {
   const mediaResults = MEDIA_TYPES.map((type) => {
     if (!provider.supportedTypes.includes(type)) return '❌';
     const sample = cases.filter((item) => item.mediaType === type);
@@ -67,9 +58,7 @@ export function renderProviderRow({ id, type }, { provider, cases, summary, gene
     const sample = cases.filter((item) => item.tags.includes(tag));
     return renderResult(sample, sample.length);
   });
-  return formatRow([
-    `\`${id}\``, ...mediaResults, ...nicheResults, type, renderStatus(summary.status), generatedAt.slice(0, 10),
-  ]);
+  return formatRow([`\`${id}\``, ...mediaResults, ...nicheResults, generatedAt.slice(0, 10)]);
 }
 
 /**
@@ -88,7 +77,6 @@ export function validateProvidersDocument({ markdown, manifest }) {
   for (const scraper of manifest.scrapers) {
     const row = rows.find(({ id }) => id === scraper.id);
     const totals = { resolved: 0, sampled: 0 };
-    const states = [];
     for (const type of MEDIA_TYPES) {
       const value = row.results[type];
       if (!scraper.supportedTypes.includes(type)) {
@@ -101,7 +89,6 @@ export function validateProvidersDocument({ markdown, manifest }) {
       }
       totals.resolved += result.resolved;
       totals.sampled += result.sampled;
-      states.push(result.state);
     }
 
     for (const niche of NICHES) {
@@ -111,10 +98,6 @@ export function validateProvidersDocument({ markdown, manifest }) {
       }
     }
 
-    const expected = renderStatus(statusForTypes(states));
-    if (row.statusDisplay !== expected) {
-      throw new Error(`status de "${scraper.id}" na tabela é "${row.statusDisplay}", esperado "${expected}"`);
-    }
     if (row.date === '—' && totals.sampled > 0) {
       throw new Error(`última verificação de "${scraper.id}" sem data`);
     }
@@ -124,12 +107,6 @@ export function validateProvidersDocument({ markdown, manifest }) {
 
 function formatRow(cells) {
   return `| ${cells.join(' | ')} |`;
-}
-
-function renderStatus(status) {
-  const emoji = STATUS_EMOJI[status];
-  if (!emoji) throw new Error(`status desconhecido: "${status}"`);
-  return `${emoji} ${status}`;
 }
 
 function renderResult(cases, sampled) {
@@ -143,14 +120,14 @@ function renderResult(cases, sampled) {
 }
 
 function parseResult(value) {
-  if (value === '—') return { resolved: 0, sampled: 0, state: 'indeterminate' };
+  if (value === '—') return { resolved: 0, sampled: 0 };
   const positive = value.match(/^✅ ([1-9]\d*)\/([1-9]\d*)$/u);
   if (positive && Number(positive[1]) <= Number(positive[2])) {
-    return { resolved: Number(positive[1]), sampled: Number(positive[2]), state: 'resolved' };
+    return { resolved: Number(positive[1]), sampled: Number(positive[2]) };
   }
   const negative = value.match(/^❌ 0\/([1-9]\d*)$/u);
-  if (negative) return { resolved: 0, sampled: Number(negative[1]), state: 'empty' };
+  if (negative) return { resolved: 0, sampled: Number(negative[1]) };
   const inconclusive = value.match(/^0\/([1-9]\d*) inconclusivo$/);
-  if (inconclusive) return { resolved: 0, sampled: Number(inconclusive[1]), state: 'indeterminate' };
+  if (inconclusive) return { resolved: 0, sampled: Number(inconclusive[1]) };
   throw new Error(`resultado de catálogo inválido: "${value}"`);
 }

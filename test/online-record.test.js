@@ -6,10 +6,10 @@ const { createTempDir } = require('./support/temp-dir');
 
 const DOC = `# Provedores
 
-| Provedor | movie | tv | anime | dorama | novela | donghua | anos-2mil | gl | Tipo | Status | Última verificação |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| \`betor\` | — | — | — | — | — | — | — | — | P2P | 🟠 Não verificado | — |
-| \`dooplay\` | — | — | — | — | — | — | — | — | HTTP | 🟠 Não verificado | — |
+| Provedor | movie | tv | anime | dorama | novela | donghua | anos-2mil | gl | Última verificação |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| \`betor\` | — | — | — | — | — | — | — | — | — |
+| \`dooplay\` | — | — | — | — | — | — | — | — | — |
 `;
 const DATE = '2026-11-12T10:00:00.000Z';
 const REFERENCE = 'prism/all/all/all';
@@ -69,8 +69,8 @@ test('registra somente a linha do provedor com os resultados por tipo e por tag'
   assert.equal(result.status, 'Estável');
   assert.equal(result.date, '2026-11-12');
   assert.equal(doc, DOC.replace(
-    '| `betor` | — | — | — | — | — | — | — | — | P2P | 🟠 Não verificado | — |',
-    '| `betor` | ✅ 3/5 | ✅ 5/5 | ✅ 2/3 | ✅ 1/1 | — | ✅ 1/1 | — | — | P2P | 🟢 Estável | 2026-11-12 |',
+    '| `betor` | — | — | — | — | — | — | — | — | — |',
+    '| `betor` | ✅ 3/5 | ✅ 5/5 | ✅ 2/3 | ✅ 1/1 | — | ✅ 1/1 | — | — | 2026-11-12 |',
   ));
   assert.deepEqual(fs.readdirSync(rootDir), ['providers.md']);
   assert.equal(recordRun({ rootDir, report }).changed, false);
@@ -88,14 +88,14 @@ test('nova rodada substitui os resultados, inclusive os negativos e inconclusivo
     report: reportOf([...sample('movie', 0), ...tv], { generatedAt: '2026-11-13T10:00:00.000Z' }),
   });
 
-  assert.match(read(), /\| `betor` \| ❌ 0\/5 \| 0\/5 inconclusivo \| — \| ❌ 0\/1 \| 0\/1 inconclusivo \| — \| — \| — \| P2P \| 🟠 Não verificado \| 2026-11-13 \|/u);
+  assert.match(read(), /\| `betor` \| ❌ 0\/5 \| 0\/5 inconclusivo \| — \| ❌ 0\/1 \| 0\/1 inconclusivo \| — \| — \| — \| 2026-11-13 \|/u);
 });
 
 test('tipo fora do escopo recebe ❌', (t) => {
   const { rootDir, read } = setup(t);
   const tvOnly = { ...provider, supportedTypes: ['tv'] };
   recordRun({ rootDir, report: reportOf([], { provider: tvOnly }) });
-  assert.match(read(), /\| `betor` \| ❌ \| — \| — \| — \| — \| — \| — \| — \| P2P \| 🟠 Não verificado \| 2026-11-12 \|/u);
+  assert.match(read(), /\| `betor` \| ❌ \| — \| — \| — \| — \| — \| — \| — \| 2026-11-12 \|/u);
 });
 
 test('combinação filtrada e provedor ausente não alteram a tabela', (t) => {

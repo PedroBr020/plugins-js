@@ -10,7 +10,7 @@ Repositório de provedores (plugins) para o [Nuvio](https://github.com/tapframe/
 
 ## Provedores
 
-A tabela reúne os resultados por catálogo, o status de cada provedor e a data da última verificação online. [Ver provedores](providers.md)
+A tabela reúne os resultados por catálogo e a data da última verificação online. [Ver provedores](providers.md)
 
 ## Usar no Nuvio
 
@@ -56,7 +56,7 @@ A tabela reúne os resultados por catálogo, o status de cada provedor e a data 
 
 ## Documentação
 
-1. [providers.md](providers.md) — tabela dos provedores, status visual, data da última verificação e resumo da última rodada.
+1. [providers.md](providers.md) — tabela dos provedores com os resultados por catálogo e a data da última verificação online.
 2. [rejected-providers.md](rejected-providers.md) — histórico de fontes investigadas ou removidas e rejeitadas para publicação, com data, categoria e motivo.
 3. [docs/arch.md](docs/arch.md) — arquitetura, restrições do runtime e contrato do provedor.
 4. [src/\_blocks/index.md](src/_blocks/index.md) — catálogo de blocos reutilizáveis para montar provedores.
