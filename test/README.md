@@ -12,7 +12,7 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 6. `test/artifacts/`: saídas geradas (temporários Node em `test/artifacts/node/`), ignorada pelo Git.
 7. `test/online/catalogs/`: catálogos de referência `movie.json` e `tv.json` da verificação online.
 8. `test/online/profiles.json`: nichos exclusivos por provedor usados no filtro da amostra.
-9. `test/online/run.mjs` e `test/online/lib/`: runner, carregador, amostragem, classificação, relatório, resumo da verificação online e caso de referência do monitor (`reference.mjs`).
+9. Em `test/online/`, a verificação amostral fica em `run.mjs`, a checagem sequencial em `health.mjs` e os utilitários em `lib/`.
 10. `test/artifacts/online/<run-id>/result.json`: relatório transitório sanitizado de cada rodada.
 
 ## Catálogos e perfis
@@ -45,6 +45,7 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 4. Uma suíte: `node --test test/<id>.test.js`, `node --test test/blocks/<bloco>/index.test.mjs` ou `node --test test/online-reference.test.js`.
 5. Build de um provedor: `node build.js <id>`; de todos: `npm run build`.
 6. Verificação online: `npm run build:min` e depois `npm run test:online -- --provider <id>`.
+7. Para a checagem de saúde, rode `npm run build:min` e depois `npm run test:health`.
 
 ## Verificação online
 
@@ -57,11 +58,15 @@ Comandos e operação da infraestrutura de testes. Os testes de desenvolvimento 
 7. A verificação usa `fetch` real e o `cheerio-without-node-native` real. Fixtures, `basic-html` e módulos falsos não entram nesse caminho.
 8. O Node não reproduz o QuickJS e o harness não reproduz vídeo nem P2P. A rodada comprova a resolução do pacote no Node, com os campos do contrato, não a reprodução no app.
 
-## Caso de referência
+## Checagem de saúde
 
-1. O caso do monitor de saúde fica em uma única tag `@healthCheck movie <tmdbId>` ou `@healthCheck tv <tmdbId> <temporada> <episódio>` no JSDoc de `getStreams` em `src/<id>/index.js`. Só o bloco anexado a `getStreams` é lido; tag em outra função é ignorada.
-2. A tag entra depois da confirmação online do caso no pacote `prism/all/all/all`. Tag duplicada, valores inválidos ou tipo fora do manifest são erro de configuração; ausência de tag resulta em `Sem referência`.
-3. `node --test test/online-reference.test.js` cobre a leitura e a execução de uma tentativa com verificador controlado, sem rede. A execução real é feita pelo serviço `providers-health.js` e não altera `providers.md`.
+1. Rode `npm run build:min` e depois `npm run test:health`. A rodada usa `prism/all/all/all` com rede real. Disponibilize `TMDB_API_KEY` no ambiente local quando o caso consultar o TMDB.
+2. Cada provedor ativo tem uma tentativa, em ordem de ID. A referência vem de uma única tag `@healthCheck movie <tmdbId>` ou `@healthCheck tv <tmdbId> <temporada> <episódio>` no JSDoc de `getStreams` em `src/<id>/index.js`, após confirmação online no pacote Prism.
+3. O comando mostra a posição `[atual/total]` e o ID em cada linha do provedor. Uma linha `---` separa as checagens e ⏳ indica o início de cada uma. O resultado vem com emoji e duração em segundos, com uma casa decimal. ✅ `Passou` indica stream válido. ❌ `Falhou` inclui o limite externo de 120 segundos. ⚪ `Sem referência` indica tag ausente. ⚠️ `Erro operacional` identifica problemas como tag inválida, pacote ausente ou chave necessária ausente. Falhas e erros trazem um motivo sanitizado.
+4. A rodada segue após qualquer resultado por provedor. O código de saída é `0` se todos passarem ou se não houver ativos. Falha, ausência de referência ou erro operacional resultam em `1`.
+5. O resultado da checagem fica no terminal. Para atualizar `providers.md`, use a verificação amostral da variante de referência com `--record`.
+6. `node --test test/online-reference.test.js test/online-health.test.js` verifica a leitura, a execução e a saída com casos controlados, offline.
+7. O resumo mostra o tempo médio por provedor e os três menores e maiores tempos disponíveis, em segundos. A média e as listas incluem falhas e erros operacionais e pulam provedores sem referência. A lista de erros exibe apenas os nomes dos provedores que falharam ou tiveram erro operacional.
 
 ## Servidor local
 

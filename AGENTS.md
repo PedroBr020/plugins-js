@@ -58,11 +58,11 @@ Guia para agentes de IA e contribuidores deste repositório.
 5. Preencha todos os campos opcionais do stream que a fonte fornecer (contrato em `docs/arch.md`), mesmo os que o app ainda não usa.
 6. Toda a infraestrutura de testes fica em `test/`; saídas geradas vão para `test/artifacts/`, ignorada pelo Git.
 
-## Monitor de saúde
+## Checagem de saúde
 
 1. O provedor com evidência online positiva para o pacote `prism/all/all/all` pode declarar um único caso de referência no JSDoc de `getStreams` em `src/<id>/index.js`, no formato `@healthCheck movie <tmdbId>` ou `@healthCheck tv <tmdbId> <temporada> <episódio>`. A tag só entra depois da confirmação online; o tipo precisa constar em `supportedTypes`.
-2. A tag é o único cadastro consumido pelo monitor em `providers-health.js`. Tag duplicada, argumentos malformados ou tipo fora do manifest são erro de configuração e não viram caso de referência.
-3. O caso de referência é uma tentativa única de detecção de regressão e não substitui a verificação online completa nem altera os resultados e a data públicos de `providers.md`. A evidência dos resultados continua sendo a rodada completa descrita em [docs/tests.md](docs/tests.md).
+2. Depois de gerar os pacotes com `npm run build:min`, rode `npm run test:health` para verificar uma referência por provedor ativo, em sequência. Forneça `TMDB_API_KEY` só pelo ambiente quando o caso consultar o TMDB. Tag duplicada, argumentos malformados ou tipo fora do manifest são erros operacionais.
+3. A checagem mostra o resultado e a duração no terminal e preserva `providers.md`. A rodada completa descrita em [docs/tests.md](docs/tests.md) fornece a evidência pública.
 
 ## Documentação
 

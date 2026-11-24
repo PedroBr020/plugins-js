@@ -25,11 +25,10 @@ Referências:
 5. `gdrive/` e `prism/` contêm a matriz de manifests e um pacote compartilhado por provedor e formato.
 6. `src/manifest.json` é o cadastro editável do repositório e dos provedores publicados. O build gera todos os manifests de instalação a partir dele.
 7. `build.js` empacota `src/<id>/` com esbuild e gera os manifests de instalação.
-8. `test/`: toda a infraestrutura de testes, só em Node, sem o app instalado: suítes `node:test`, testes de blocos em `test/blocks/<bloco>/index.test.mjs`, fixtures em `test/fixtures/`, utilitários em `test/support/`, servidor local `test/server.js`, verificação online em `test/online/` e saídas geradas em `test/artifacts/` (ignorada pelo Git). `test/online/lib/reference.mjs` concentra a leitura do caso de referência e a execução de uma tentativa no pacote `prism/all/all/all`. Detalhes em [tests.md](tests.md).
+8. `test/`: toda a infraestrutura de testes, só em Node, sem o app instalado: suítes `node:test`, testes de blocos em `test/blocks/<bloco>/index.test.mjs`, fixtures em `test/fixtures/`, utilitários em `test/support/`, servidor local `test/server.js`, verificação amostral e checagem de saúde em `test/online/` e saídas geradas em `test/artifacts/` (ignorada pelo Git). [Testes](tests.md)
 9. `openspec/`: especificações (`specs/`) e mudanças (`changes/`, com as concluídas em `changes/archive/`).
 10. `docs/`: arquitetura (`arch.md`), testes (`tests.md`) e mapa de métodos para investigar novos provedores (`provider-investigation.md`).
 11. `providers.md` reúne os provedores publicados em uma tabela de resultados por catálogo e datas. O teste `test/providers-catalog.test.js` confere a tabela contra `src/manifest.json`.
-12. `providers-health.js` e `lib/health/` formam a aplicação HTTP do monitor de saúde: `state.js` guarda a rotação em SQLite e `service.js` orquestra a requisição com o caso de referência de `test/online/lib/reference.mjs`. A operação fica em [providers-health.md](providers-health.md).
 
 Edite `src/` e use o build para atualizar os pacotes e manifests de instalação versionados.
 
@@ -103,7 +102,7 @@ Edite `src/` e use o build para atualizar os pacotes e manifests de instalação
 
 1. `npm run build` empacota todos os provedores; `node build.js <id>` só os informados. Cada provedor gera o arquivo base e uma variante por template (o `define` do esbuild fixa `NUVIO_FORMATTER`), e toda execução regenera os manifests de instalação após verificar se os pacotes referenciados existem. A lista de templates vem do enum `FORMATTER` do bloco `custom-formatter`.
 2. `npm run build:min` gera os pacotes de publicação minificados em ES2016 e preserva os logs. O build sai com código 1 se algum arquivo falhar.
-3. `npm run lint` roda o ESLint com três perfis em `eslint.config.mjs`: runtime do app (`src/`, só as globais e módulos da seção 3, item 5), blocos (`src/_blocks/**/index.mjs`, mais JSDoc completo nas funções exportadas) e Node (scripts da raiz, `lib/` e `test/`).
+3. `npm run lint` roda o ESLint com três perfis em `eslint.config.mjs`: runtime do app (`src/`, só as globais e módulos da seção 3, item 5), blocos (`src/_blocks/**/index.mjs`, mais JSDoc completo nas funções exportadas) e Node (scripts da raiz e `test/`).
 4. Requer Node.js `^22.22.2 || >=24.15.0` (campo `engines`).
 5. `overrides` do `package.json` fixa `minimatch@^11.0.5`, versão corrigida exigida pelas dependências do ESLint. Remova quando elas aceitarem a versão corrigida sem o override.
 6. Antes de publicar, `npm audit` deve terminar sem vulnerabilidades. Exceção conhecida: a dependência somente de desenvolvimento `cheerio-without-node-native` mantém a cadeia `css-select`/`nth-check` sinalizada, sem versão corrigida compatível com a API usada pelos provedores; ela não entra no pacote publicado e a pendência fica registrada no design da mudança que a adotou.
@@ -118,7 +117,7 @@ Edite `src/` e use o build para atualizar os pacotes e manifests de instalação
 5. O relatório sanitizado em `test/artifacts/online/<run-id>/result.json` guarda os dados da execução e os casos por título. A tabela em `providers.md` guarda o resumo da última rodada por catálogo e a data.
 6. A classificação da rodada usa somente a referência `prism/all/all/all`. A identidade inclui pacote, combinação, ID do manifest, tipos, perfil e catálogos. Testes de desenvolvimento não aprovam funcionamento nem alteram `providers.md`.
 7. O harness Node não reproduz o QuickJS, não abre o app, não reproduz vídeo e não baixa mídia por P2P. A rodada comprova a resolução e o contrato dos streams, não a reprodução no aparelho.
-8. O caso de referência do monitor fica em uma única tag `@healthCheck` no JSDoc de `getStreams` em `src/<id>/index.js`, no formato `movie <tmdbId>` ou `tv <tmdbId> <temporada> <episódio>`. Só o bloco anexado a `getStreams` é lido; a tag entra depois da confirmação online no pacote `prism/all/all/all`. O monitor executa uma tentativa única desse caso no pacote implantado, sem amostragem, e não altera os resultados e a data de `providers.md`, que continuam vindo da verificação online completa.
+8. `npm run test:health` percorre os provedores ativos em ordem de ID, executa uma tentativa por provedor no pacote `prism/all/all/all` e informa o status e a duração no terminal. `test/online/lib/reference.mjs` extrai a referência de uma única tag `@healthCheck` no JSDoc de `getStreams` em `src/<id>/index.js`. A tag entra após confirmação online no pacote Prism, no formato `movie <tmdbId>` ou `tv <tmdbId> <temporada> <episódio>`. O registro em `providers.md` é feito pelo comando amostral com `--record`.
 
 ## 8. Convenção de commits
 

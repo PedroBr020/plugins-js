@@ -251,7 +251,7 @@ test('prazo atingido é falha do caso', async () => {
     runCaseImpl: async () => ({ timedOut: true, timeoutMs: 50 }),
   });
   assert.equal(result.result, 'Falhou');
-  assert.match(result.reason, /limite externo de 50 ms/);
+  assert.match(result.reason, /limite externo de 0,05 s/);
 });
 
 test('erro de chave TMDB é configuração local, não falha do caso', async () => {

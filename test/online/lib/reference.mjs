@@ -1,5 +1,5 @@
 /**
- * Caso de referência do monitor de saúde.
+ * Caso de referência da checagem de saúde.
  *
  * A declaração vive na tag `@healthCheck` do JSDoc anexado a `getStreams`. A execução reaproveita o
  * carregador e o worker da verificação online e faz uma única chamada no pacote de
@@ -68,7 +68,7 @@ export function readHealthCheck({ rootDir, providerId, supportedTypes }) {
 }
 
 /**
- * Executa o caso de referência no pacote implantado de `prism/all/all/all`.
+ * Executa o caso de referência no pacote gerado de `prism/all/all/all`.
  *
  * Falhas do caso (timeout, pacote inválido presente, nenhum stream válido) são devolvidas no
  * resultado. Problemas que impedem avaliar o caso (manifest ou pacote ausente, chave TMDB exigida
@@ -140,9 +140,10 @@ export async function runHealthCheck({
   }
 
   if (raw.timedOut) {
+    const timeoutSeconds = (raw.timeoutMs / 1000).toLocaleString('pt-BR');
     return failedCase({
       outcome: 'Falha',
-      reason: `Execução excedeu o limite externo de ${raw.timeoutMs} ms`,
+      reason: `Execução excedeu o limite externo de ${timeoutSeconds} s`,
       streamsReturned: 0,
       usableStreams: 0,
       warnings: [],

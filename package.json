@@ -11,9 +11,10 @@
     "build": "node build.js",
     "build:min": "node build.js --minify",
     "start": "node test/server.js",
-    "lint": "eslint src lib test *.js *.mjs",
+    "lint": "eslint src test *.js *.mjs",
     "test": "node --test \"test/*.test.js\" \"test/*.test.mjs\" \"test/blocks/*/index.test.mjs\"",
-    "test:online": "node test/online/run.mjs"
+    "test:online": "node test/online/run.mjs",
+    "test:health": "node test/online/health.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

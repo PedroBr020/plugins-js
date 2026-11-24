@@ -95,7 +95,7 @@ export default [
 
   {
     name: 'node-commonjs',
-    files: ['*.js', 'lib/**/*.js', 'test/**/*.js'],
+    files: ['*.js', 'test/**/*.js'],
     languageOptions: {
       sourceType: 'commonjs',
       globals: globals.node,
@@ -104,7 +104,7 @@ export default [
 
   {
     name: 'node-esm',
-    files: ['*.mjs', 'lib/**/*.mjs', 'test/**/*.mjs'],
+    files: ['*.mjs', 'test/**/*.mjs'],
     languageOptions: {
       sourceType: 'module',
       globals: globals.node,

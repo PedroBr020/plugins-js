@@ -18,12 +18,12 @@
 
 ### Requirement: Progresso e duração no terminal
 
-O comando SHALL mostrar o ID do provedor quando sua vez começar. Assim que a vez terminar, antes de iniciar a próxima, SHALL exibir o ID, o resultado `Passou`, `Falhou`, `Sem referência` ou `Erro operacional` e o tempo decorrido em ms ou s. Falhas e erros SHALL trazer o motivo sanitizado.
+O comando SHALL mostrar posição, total e ID no início e no fim de cada provedor. Entre provedores, SHALL exibir uma linha `---`. Antes de iniciar o próximo, SHALL exibir o tempo decorrido em segundos com uma casa decimal e o resultado `Passou`, `Falhou`, `Sem referência` ou `Erro operacional`. Cada estado SHALL ter um emoji e falhas e erros SHALL trazer um motivo sanitizado.
 
 #### Scenario: Resultado visível durante a rodada
 
 1. **WHEN** `fonte-a` resolve um stream compatível enquanto `fonte-b` ainda aguarda sua vez
-2. **THEN** o terminal exibe `Passou` e o tempo de `fonte-a` antes de mostrar o início de `fonte-b`.
+2. **THEN** o terminal exibe `Passou` e o tempo de `fonte-a`, imprime uma linha `---` e mostra o início de `fonte-b` com sua posição.
 
 #### Scenario: Tentativa que expira
 
@@ -43,6 +43,20 @@ O comando SHALL exibir os totais por resultado e encerrar com código `0` quando
 
 1. **WHEN** o manifest não contém provedores ativos
 2. **THEN** o terminal informa que não há provedores ativos e o comando encerra com código `0` sem executar pacotes.
+
+### Requirement: Resumo de tempos e erros
+
+O resumo SHALL exibir a média e até três tempos em cada lista, do mais rápido ao mais lento e do mais lento ao mais rápido. As listas SHALL mostrar nome e duração. Os tempos SHALL ser exibidos em segundos com uma casa decimal. As estatísticas SHALL incluir falhas e erros operacionais e excluir provedores sem referência. O campo de erros SHALL listar apenas os nomes dos provedores que falharam ou tiveram erro operacional.
+
+#### Scenario: Rodada com cinco tempos e um provedor sem referência
+
+1. **WHEN** cinco provedores têm tempos medidos e outro termina com `Sem referência`
+2. **THEN** o resumo calcula a média dos cinco tempos, mostra os três menores e os três maiores e omite o provedor sem referência dessas listas.
+
+#### Scenario: Rodada com falha e erro operacional
+
+1. **WHEN** um provedor falha, outro tem erro operacional e os demais passam
+2. **THEN** a linha de erros lista os nomes dos dois provedores, sem tempos nem motivos.
 
 ## MODIFIED Requirements
 

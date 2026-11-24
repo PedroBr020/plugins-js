@@ -36,23 +36,24 @@ A tabela reúne os resultados por catálogo e a data da última verificação on
 2. Testes Node e fixtures ficam em `test/`; cada teste de bloco fica em `test/blocks/<bloco>/index.test.mjs` e o código em `src/_blocks/<bloco>/index.mjs`.
 3. O servidor está em `test/server.js`.
 4. Pacotes temporários, fluxos gerados, relatórios, logs e capturas ficam em `test/artifacts/`, ignorada pelo Git, pelo lint e pela descoberta de testes.
-5. `npm test` continua offline; `npm run test:online -- --provider <id>` é a verificação explícita com rede real e usa os catálogos em `test/online/`.
+5. `npm test` roda offline. Em `test/online/`, `test:online` usa os catálogos de referência com rede real e `test:health` usa as referências declaradas pelos provedores.
 6. `npm test`, `npm run lint` e `npm start` foram preservados; a descoberta Node seleciona explicitamente apenas `*.test.js` e `*.test.mjs` sob `test/`. `build.js`, código publicado e specs ficam fora de `test/`; os catálogos de referência da verificação online ficam em `test/online/catalogs/`.
 
 ## Scripts
 
 1. `npm run build` — empacota todos os provedores de `src/`.
 2. `npm run build:min` — empacota com minificação (publicação).
-3. `npm run lint` — verifica o código com ESLint: restrições do runtime do app em `src/`, JSDoc obrigatório nos blocos e perfil Node em `lib/` e `test/`.
+3. `npm run lint` — verifica as restrições do runtime em `src/`, o JSDoc dos blocos e os scripts Node da raiz e de `test/`.
 4. `npm test` — valida o manifest, o catálogo de provedores (`providers.md`), o pipeline de build, o catálogo de blocos, os blocos, o servidor local e os provedores com respostas controladas, sem internet.
-5. `npm run test:online -- --provider <id>` — executa o pacote publicado com rede real, sorteia cinco títulos por tipo e registra a evidência online (ver [test/README.md](test/README.md)).
+5. `npm run test:online -- --provider <id>` — executa o pacote publicado com rede real e sorteia cinco títulos por tipo. Use `--record` com a variante de referência para registrar a evidência em `providers.md`. [Comandos de teste](test/README.md)
 6. `npm start` — servidor estático local de manifests e pacotes (ver [test/README.md](test/README.md)).
+7. `npm run test:health` — verifica uma referência por provedor ativo, em sequência, com status e duração no terminal.
 
-## Monitor de saúde
+## Checagem de saúde
 
-1. `providers-health.js` é a aplicação HTTP executada no Plesk via Passenger. Cada requisição, em qualquer caminho, seleciona o próximo provedor ativo e executa uma tentativa do caso declarado em `@healthCheck` no JSDoc de `getStreams`.
-2. A entrada usa `PROVIDERS_HEALTH_STATE_DIR` para o estado SQLite e `NTFY_CHANNEL` para os alertas; `TMDB_API_KEY` vem do ambiente quando o caso consulta o TMDB. Localmente, `node providers-health.js` escuta em `PORT` (padrão 3000).
-3. A implantação, o agendamento e os prazos HTTP estão em [docs/providers-health.md](docs/providers-health.md).
+1. Rode `npm run build:min` e disponibilize `TMDB_API_KEY` no ambiente local quando houver casos que consultam o TMDB.
+2. Rode `npm run test:health`. Cada provedor ativo é verificado com seu caso `@healthCheck` no pacote `prism/all/all/all`. A saída mostra o início, o resultado e o tempo de cada checagem.
+3. O comando retorna `0` se todos passarem ou se o manifest estiver sem provedores ativos. Retorna `1` se houver falha, ausência de referência ou erro operacional. [Detalhes da rodada](test/README.md#checagem-de-saúde)
 
 ## Documentação
 
@@ -65,8 +66,7 @@ A tabela reúne os resultados por catálogo e a data da última verificação on
 7. [AGENTS.md](AGENTS.md) — regras para agentes e contribuidores.
 8. [openspec/](openspec/) — especificações e mudanças (OpenSpec).
 9. [docs/provider-investigation.md](docs/provider-investigation.md) — guia de investigação de novos provedores, com métodos usados, referências de código e limites.
-10. [docs/providers-health.md](docs/providers-health.md) — operação do monitor de saúde, variáveis, implantação, agendamento e prazos.
-11. [Documentação oficial de provedores do Nuvio](https://github.com/yoruix/nuvio-providers/blob/template/DOCUMENTATION.md).
+10. [Documentação oficial de provedores do Nuvio](https://github.com/yoruix/nuvio-providers/blob/template/DOCUMENTATION.md).
 
 ## Contribuindo
 

@@ -15,7 +15,7 @@
 
 1. **Entrada dedicada.** Criar `test/online/health.mjs` e expor o runner como `npm run test:health`. A entrada usa `readManifestSource` e a elegibilidade do monitor atual, com IDs únicos em ordem lexicográfica e exclusão explícita de `enabled: false`. Um laço sequencial aguarda o resultado final de cada caso antes de avançar.
 2. **Mesma tentativa.** Chamar `readHealthCheck` e `runHealthCheck` para cada entrada elegível e usar `readTmdbApiKey` para ler o ambiente. O worker conserva o limite externo padrão de 120 segundos. Pacote presente mas inválido, tempo esgotado e ausência de stream válido contam como `Falhou`. Tag inválida, pacote ausente ou chave exigida mas ausente contam como `Erro operacional`. A ausência de tag mantém `Sem referência`.
-3. **Saída incremental.** Usar linhas de texto comuns, inclusive com stdout redirecionado. Escrever o ID antes da preparação de cada provedor e usar um relógio monotônico para medir da leitura da referência até o resultado devolvido pelo verificador. Escrever a conclusão antes de avançar. O runner acumula somente os totais da rodada para a saída final. Um erro na leitura do manifest de origem encerra a preparação com diagnóstico sanitizado e código `1`.
+3. **Saída incremental.** Usar linhas de texto comuns, inclusive com stdout redirecionado. Escrever o ID antes da preparação de cada provedor e usar um relógio monotônico para medir da leitura da referência até o resultado devolvido pelo verificador. Escrever a conclusão antes de avançar. Para o resumo final, acumular totais, tempos sem arredondamento e nomes dos provedores com erro. Um erro na leitura do manifest de origem encerra a preparação com diagnóstico sanitizado e código `1`.
 4. **Diagnósticos.** Reaproveitar `sanitizeText` na fronteira com o terminal e exibir somente estado, tempo e motivo sanitizado. Os testes devem verificar o resultado final visível, incluindo links magnet no formato `magnet:?`, URLs assinadas e credenciais, e fechar lacunas de saneamento que alcancem esse caminho.
 5. **Retirada do serviço.** Remover a entrada HTTP, os três módulos exclusivos de `lib/health/` e os testes de aplicação, estado e alertas. O runner preserva o teste de cobertura das tags e os testes de referência. O perfil Node do lint acompanha a retirada de `lib/`. O servidor local de manifests e pacotes continua em `test/server.js`.
 
@@ -28,3 +28,11 @@
 
 1. Gerar os pacotes com `npm run build:min`, disponibilizar `TMDB_API_KEY` no ambiente quando necessária e executar `npm run test:health` no terminal do mantenedor.
 2. Desativar a tarefa agendada e a aplicação Node do monitor no Plesk caso ainda estejam ativas. O comando dispensa os dados de rotação e as configurações do serviço antigo.
+
+## Validation
+
+1. Em 24/11/2026, `npm run lint`, `npm test` (2.104 testes) e `npm run build:min` concluíram com sucesso.
+2. A rodada local com `npm run test:health`, rede real e a chave TMDB do ambiente concluiu as 56 checagens do manifest. A conferência confirmou um início e um resultado com duração por provedor, em ordem de ID, e os totais ao final.
+3. Resolveram 54 referências. Duas falharam, AniBunker com HTTP 521 e PobreFlix NixPlay com HTTP 403 na sonda de mídia. O comando continuou após as falhas, terminou com código `1` e preservou o conteúdo de `providers.md`.
+4. Os testes offline cobriram os quatro resultados, timeout, ausência de provedores, erro no manifest e sanitização. O tratamento de credenciais entre aspas foi ajustado durante a rodada real e validado na suíte offline.
+5. A apresentação final, com posição, emojis, separadores, duração em segundos e resumo de tempos e erros, foi validada offline com `npm run lint` e `npm test` (2.105 testes). A rodada com rede real foi feita antes desses ajustes de saída.

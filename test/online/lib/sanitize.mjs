@@ -5,8 +5,9 @@
  * objeto de stream, corpos de resposta ou cabeçalhos.
  */
 
-const URL_PATTERN = /\b(?:https?|magnet|torrent):\/\/[^\s"'<>]+/gi;
-const ASSIGNMENT_PATTERN = /\b(api[_-]?key|access[_-]?token|token|secret|password|authorization|cookie|signature|sig|expires|key)=([^&\s"'<>]+)/gi;
+const URL_PATTERN = /\b(?:(?:https?|torrent):\/\/|magnet:)[^\s"'<>]+/gi;
+const SENSITIVE_HEADER_PATTERN = /\b((?:set-cookie|cookie|proxy-authorization|authorization|x-api-key)["']?\s*[:=])[^\r\n]+/gi;
+const ASSIGNMENT_PATTERN = /\b(api[_-]?key|access[_-]?token|token|secret|password|authorization|cookie|signature|sig|expires|key)\s*=\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^&\s"'<>]+)/gi;
 const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
 const LONG_HEX_PATTERN = /\b[A-Fa-f0-9]{32,}\b/g;
@@ -25,6 +26,7 @@ const OPAQUE_PATTERN = /\b[A-Za-z0-9+/=_-]{40,}\b/g;
 export function sanitizeText(value, { maxLength = 300 } = {}) {
   let text = String(value ?? '');
   text = text.replace(URL_PATTERN, '<url>');
+  text = text.replace(SENSITIVE_HEADER_PATTERN, '$1 <redacted>');
   text = text.replace(ASSIGNMENT_PATTERN, '$1=<redacted>');
   text = text.replace(BEARER_PATTERN, 'Bearer <redacted>');
   text = text.replace(JWT_PATTERN, '<redacted>');
