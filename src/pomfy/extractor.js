@@ -1,29 +1,28 @@
 /**
  * Extrator do provedor Pomfy.
  *
- * Consulta a página pública da API Pomfy pelo ID do TMDB, extrai o token de embed
- * e o troca pelo endereço do player Flyfile. A API pública do Flyfile valida o
- * arquivo, pede um servidor de streaming e monta a master HLS adaptativa.
+ * Consulta o payload SvelteKit (`__data.json`) do catálogo `pomfy.my` pelo ID do
+ * TMDB, decodifica os metadados e as fontes e seleciona o embed Flyfile. A API
+ * pública do Flyfile valida o arquivo, pede um servidor de streaming e monta a
+ * master HLS adaptativa.
  *
- * A página Pomfy só responde 2xx com `Sec-Fetch-Dest: iframe`. O Byse não é
- * integrado: quando o token só devolve Byse, o resultado é ausência reconhecida.
+ * O Byse não é integrado: quando a lista de fontes só tem Byse, o resultado é
+ * ausência reconhecida.
  */
 
 import { FORMATTER } from '../_blocks/custom-formatter/index.mjs';
-import { fetchJson, fetchPage } from '../_blocks/http/index.mjs';
+import { fetchJson } from '../_blocks/http/index.mjs';
 import { LANGUAGE } from '../_blocks/language-discovery/index.mjs';
-import { extractScriptString } from '../_blocks/script-extract/index.mjs';
 import { normalizeText } from '../_blocks/slugify/index.mjs';
 import { buildStream } from '../_blocks/stream-build/index.mjs';
 
-const API_BASE = 'https://api.pomfy.stream';
-const API_REFERER = `${API_BASE}/`;
+const CATALOG_BASE = 'https://pomfy.my';
 const FLYFILE_API = 'https://api.flyfile.app';
 const FLYFILE_HOSTS = new Set(['flyfile.app', 'flyf.lat']);
 const FLYFILE_PROVIDER = 'Flyfile';
 const STREAM_TYPE = 'hls';
 const EMBED_PATH = 'embed';
-const EMBED_REFERRER = API_REFERER;
+const EMBED_REFERRER = 'https://api.pomfy.stream/';
 const TMDB_ID = /^[1-9]\d*$/;
 const HTTP_PROTOCOLS = ['http:', 'https:'];
 const PORTUGUESE_TEXT = /\b(?:portugues|portuguese)\b/;
@@ -109,33 +108,27 @@ export function sanitizeMessage(message) {
 }
 
 /**
- * Extrai os streams do pedido consultando a página Pomfy e o player Flyfile.
+ * Extrai os streams do pedido consultando o catálogo Pomfy e o player Flyfile.
  * @param {object} request - Pedido recebido de `getStreams`, atualizado com a etapa corrente.
  * @param {string} request.tmdbId - ID do TMDB.
  * @param {'movie'|'tv'} request.mediaType - Tipo do conteúdo.
  * @param {number|null} request.season - Temporada para séries; null em filmes.
  * @param {number|null} request.episode - Episódio para séries; null em filmes.
- * @param {string} request.stage - Etapa corrente (`Entrada`, `Página`, `Player`, `Arquivo` ou `Streams`).
+ * @param {string} request.stage - Etapa corrente (`Entrada`, `Catálogo`, `Arquivo` ou `Streams`).
  * @param {string} [providerName] - Nome do provedor exibido no formatador.
  * @returns {Promise<object[]>} Streams montados; vazio em ausência reconhecida.
- * @throws {Error} Em falha de rede, HTTP, layout, contrato ou `assign` incompleto.
+ * @throws {Error} Em falha de rede, HTTP, payload, contrato ou `assign` incompleto.
  */
 export async function extractStreams(request, providerName = 'Pomfy') {
   request.stage = 'Entrada';
   validateRequest(request);
 
-  request.stage = 'Página';
-  const pageUrl = buildPageUrl(request);
-  const page = await fetchPage(pageUrl, {
-    profile: 'page',
-    headers: { Referer: API_REFERER, 'Sec-Fetch-Dest': 'iframe' },
-  });
-  const metadata = readPageMetadata(page.text);
-  const statusToken = readStatusToken(page.text);
-  if (statusToken === null) return [];
-
-  request.stage = 'Player';
-  const embed = await resolveFlyfileEmbed(statusToken, page.url);
+  request.stage = 'Catálogo';
+  const payload = await fetchJson(buildCatalogUrl(request), { profile: 'api' });
+  const page = readCatalogPage(payload);
+  if (page === null) return [];
+  const metadata = readCatalogMetadata(page, request);
+  const embed = selectFlyfileEmbed(metadata.sources);
   if (embed === null) return [];
 
   request.stage = 'Arquivo';
@@ -200,77 +193,171 @@ function validateRequest(request) {
 }
 
 /**
- * Endereço da página do conteúdo na API Pomfy.
+ * Endereço do payload SvelteKit do conteúdo no catálogo Pomfy.
  * @param {object} request - Pedido validado.
- * @returns {string} URL da página.
+ * @returns {string} URL do `__data.json`.
  */
-function buildPageUrl(request) {
-  if (request.mediaType === 'movie') return `${API_BASE}/filme/${request.tmdbId}`;
-  return `${API_BASE}/serie/${request.tmdbId}/${request.season}/${request.episode}`;
-}
-
-/**
- * Lê título e ano da página com a API básica do cheerio.
- * @param {string} html - HTML da página Pomfy.
- * @returns {{ title: string|null, year: number|null }} Metadados opcionais exibidos pela fonte.
- * @throws {Error} Se a página não tiver o elemento `h1.title` que confirma o layout.
- */
-function readPageMetadata(html) {
-  const { load } = require('cheerio-without-node-native');
-  const $ = load(html);
-  const heading = $('h1.title');
-  if (heading.length === 0) throw new Error('layout da página sem h1.title');
-
-  const title = heading.eq(0).text().trim();
-  const badges = $('.info-badge-dim');
-  let year = null;
-  for (let index = 0; index < badges.length; index++) {
-    const match = /\b(?:19|20)\d{2}\b/.exec(badges.eq(index).text());
-    if (match !== null) {
-      year = Number(match[0]);
-      break;
-    }
+function buildCatalogUrl(request) {
+  const params = new URLSearchParams();
+  if (request.mediaType === 'movie') {
+    params.set('tipo', 'filme');
+  } else {
+    params.set('tipo', 'serie');
+    params.set('temporada', String(request.season));
+    params.set('episodio', String(request.episode));
   }
-  return { title: title === '' ? null : title, year };
+  return `${CATALOG_BASE}/assistir/${encodeURIComponent(request.tmdbId)}/__data.json?${params.toString()}`;
 }
 
 /**
- * Lê o `statusToken` embutido na página. Valor nulo ou ausente significa ausência de mídia.
- * @param {string} html - HTML da página Pomfy.
- * @returns {string|null} Token não vazio ou null.
+ * Decodifica o payload SvelteKit e devolve o nó da página de catálogo.
+ * @param {*} payload - Corpo de `__data.json`.
+ * @returns {object|null} Nó da página ou null no redirect de ausência.
+ * @throws {Error} Se a resposta não for objeto, o redirect for inesperado, `nodes` faltar
+ *   ou nenhum nó de dados contiver o objeto da página.
  */
-function readStatusToken(html) {
-  const token = extractScriptString(html, 'statusToken');
-  if (token === null) return null;
-  const trimmed = token.trim();
-  return trimmed === '' ? null : trimmed;
+function readCatalogPage(payload) {
+  if (!isPlainObject(payload)) throw new Error('resposta do catálogo não é objeto');
+  if (payload.type === 'redirect') {
+    if (payload.location === '/') return null;
+    throw new Error(`redirect de catálogo inesperado: ${describe(payload.location)}`);
+  }
+  if (payload.type !== 'data' || !Array.isArray(payload.nodes)) {
+    throw new Error(`payload SvelteKit inválido: type ${describe(payload.type)}`);
+  }
+
+  for (const node of payload.nodes) {
+    if (!isPlainObject(node) || node.type !== 'data' || !Array.isArray(node.data)) continue;
+    const decoded = decodeValue(node.data[0], node.data, new Set());
+    if (isPlainObject(decoded) && Object.prototype.hasOwnProperty.call(decoded, 'watch')) return decoded;
+  }
+  throw new Error('payload SvelteKit sem nó de página');
 }
 
 /**
- * Troca o token pelo endereço do player e seleciona o embed Flyfile, quando existir.
- * @param {string} token - `statusToken` da página.
- * @param {string} pageUrl - URL final da página, usada como referer da troca.
- * @returns {Promise<{ url: string, id: string }|null>} Embed Flyfile ou null em ausência reconhecida.
- * @throws {Error} Se a resposta não tiver JSON de objeto ou não trouxer nenhum campo de player.
+ * Resolve um valor da tabela plana do SvelteKit, seguindo os índices numéricos.
+ * @param {*} value - Valor bruto da tabela.
+ * @param {Array<*>} table - Tabela `data` do nó.
+ * @param {Set<number>} visiting - Índices em resolução, para cortar referência circular.
+ * @returns {*} Valor decodificado.
+ * @throws {Error} Se um índice estiver fora da tabela, um código especial for desconhecido
+ *   ou houver referência circular.
  */
-async function resolveFlyfileEmbed(token, pageUrl) {
-  const data = await fetchJson(`${API_BASE}/api/play-token?t=${encodeURIComponent(token)}`, {
-    profile: 'api',
-    headers: { Referer: pageUrl },
-  });
-  if (!isPlainObject(data)) throw new Error('resposta do player não é objeto');
-  const hasPlayerField = ['flyfileUrl', 'byseUrl', 'url']
-    .some((field) => Object.prototype.hasOwnProperty.call(data, field));
-  if (!hasPlayerField) throw new Error('resposta do player sem campos de endereço');
+function decodeValue(value, table, visiting) {
+  if (typeof value === 'number') return decodeNumber(value, table, visiting);
+  if (Array.isArray(value)) return value.map((item) => decodeValue(item, table, visiting));
+  if (isPlainObject(value)) {
+    const decoded = {};
+    for (const key of Object.keys(value)) decoded[key] = decodeValue(value[key], table, visiting);
+    return decoded;
+  }
+  return value;
+}
 
-  const explicit = readFlyfileEmbed(data.flyfileUrl);
-  if (explicit !== null) return explicit;
-  return readFlyfileEmbed(data.url);
+/**
+ * Resolve um número de referência da tabela: primitivo literal, contêiner ou código especial.
+ * @param {number} value - Número bruto.
+ * @param {Array<*>} table - Tabela `data` do nó.
+ * @param {Set<number>} visiting - Índices em resolução.
+ * @returns {*} Valor referenciado ou primitivo especial.
+ * @throws {Error} Se o índice estiver fora da tabela, o código especial for desconhecido
+ *   ou houver referência circular.
+ */
+function decodeNumber(value, table, visiting) {
+  if (value < 0) return readSpecialNumber(value);
+  if (!Number.isInteger(value) || value >= table.length) {
+    throw new Error(`índice SvelteKit fora da tabela: ${value}`);
+  }
+  const entry = table[value];
+  if (entry === null || typeof entry !== 'object') return entry;
+  if (visiting.has(value)) throw new Error(`referência circular no payload SvelteKit: ${value}`);
+  visiting.add(value);
+  const decoded = decodeValue(entry, table, visiting);
+  visiting.delete(value);
+  return decoded;
+}
+
+/**
+ * Interpreta os primitivos especiais do SvelteKit.
+ * @param {number} value - Código negativo.
+ * @returns {*} `undefined`, `null`, `NaN`, `Infinity`, `-Infinity` ou `-0`.
+ * @throws {Error} Se o código não for um dos reconhecidos.
+ */
+function readSpecialNumber(value) {
+  switch (value) {
+    case -1: return undefined;
+    case -2: return null;
+    case -3: return NaN;
+    case -4: return Infinity;
+    case -5: return -Infinity;
+    case -6: return -0;
+    default: throw new Error(`código especial SvelteKit inválido: ${value}`);
+  }
+}
+
+/**
+ * Valida a identidade e a estrutura da página e devolve metadados e fontes.
+ * @param {object} page - Nó decodificado da página.
+ * @param {object} request - Pedido validado.
+ * @returns {{ title: string|null, year: number|null, sources: Array<*> }} Dados do catálogo.
+ * @throws {Error} Se `id`, `tipo` ou `watch.sources` divergirem do contrato.
+ */
+function readCatalogMetadata(page, request) {
+  if (String(page.id) !== request.tmdbId) {
+    throw new Error(`catálogo devolveu id ${describe(page.id)} para o pedido ${request.tmdbId}`);
+  }
+  const expectedType = request.mediaType === 'movie' ? 'filme' : 'serie';
+  if (page.tipo !== expectedType) {
+    throw new Error(`catálogo devolveu tipo ${describe(page.tipo)} para o pedido ${expectedType}`);
+  }
+  const watch = page.watch;
+  if (!isPlainObject(watch) || !Array.isArray(watch.sources)) {
+    throw new Error('payload sem watch.sources em lista');
+  }
+  return { title: readTitle(page.title), year: readYear(page.year), sources: watch.sources };
+}
+
+/**
+ * Título opcional do catálogo.
+ * @param {*} value - Valor recebido.
+ * @returns {string|null} Título limpo ou null.
+ */
+function readTitle(value) {
+  return nonEmptyText(value);
+}
+
+/**
+ * Ano opcional do catálogo, aceito somente com quatro dígitos.
+ * @param {*} value - Valor recebido.
+ * @returns {number|null} Ano ou null.
+ */
+function readYear(value) {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 1000 && value <= 9999) {
+    return value;
+  }
+  if (typeof value === 'string' && /^\d{4}$/.test(value.trim())) return Number(value.trim());
+  return null;
+}
+
+/**
+ * Seleciona a primeira fonte Flyfile válida da lista.
+ * @param {Array<*>} sources - `watch.sources` do catálogo.
+ * @returns {{ url: string, id: string }|null} Embed Flyfile ou null em ausência reconhecida.
+ */
+function selectFlyfileEmbed(sources) {
+  for (const source of sources) {
+    if (!isPlainObject(source)) continue;
+    const kind = nonEmptyText(source.kind);
+    if (kind === null || kind.toLowerCase() !== 'flyfile') continue;
+    const embed = readFlyfileEmbed(source.embedUrl);
+    if (embed !== null) return embed;
+  }
+  return null;
 }
 
 /**
  * Interpreta um endereço de embed Flyfile.
- * @param {*} value - Valor recebido em `flyfileUrl` ou `url`.
+ * @param {*} value - Valor recebido em `watch.sources[].embedUrl`.
  * @returns {{ url: string, id: string }|null} URL preservada e ID do embed, ou null quando não é Flyfile.
  */
 function readFlyfileEmbed(value) {
@@ -557,7 +644,7 @@ function subtitleLanguage(item) {
  * Monta os detalhes de apresentação do stream para o formatador.
  * @param {string} providerName - Nome do provedor exibido.
  * @param {object} request - Pedido validado.
- * @param {{ title: string|null, year: number|null }} metadata - Metadados da página.
+ * @param {{ title: string|null, year: number|null }} metadata - Metadados do catálogo.
  * @param {*} fileName - Nome do arquivo informado pelo Flyfile.
  * @param {*} originalMetadata - Metadado original, em string JSON ou objeto.
  * @returns {object} Valor do campo `format` de `buildStream`.

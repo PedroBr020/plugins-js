@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { buildProvider } = require('../build.js');
-const { load } = require('./support/basic-html.js');
 const { createTempDir } = require('./support/temp-dir');
 
 const ROOT = path.join(__dirname, '..');
@@ -13,12 +12,11 @@ const read = (name) => fs.readFileSync(path.join(FIXTURES, name), 'utf8');
 const readJson = (name) => JSON.parse(read(name));
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-const pageMovie = read('page-movie.html');
-const pageSeries = read('page-series.html');
-const pageUnavailable = read('page-unavailable.html');
-const playTokenDual = readJson('play-token-dual.json');
-const playTokenFlyfile = readJson('play-token-flyfile.json');
-const playTokenByse = readJson('play-token-byse.json');
+const dataMovieDual = readJson('data-movie-dual.json');
+const dataSeriesFlyfile = readJson('data-series-flyfile.json');
+const dataMovieByse = readJson('data-movie-byse.json');
+const dataEpisodeEmpty = readJson('data-episode-empty.json');
+const dataRedirect = readJson('data-redirect.json');
 const fileReady = readJson('file-ready.json');
 const fileReadySeries = readJson('file-ready-series.json');
 const fileProcessing = readJson('file-processing.json');
@@ -28,8 +26,6 @@ const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.jso
 
 const MOVIE_ID = '550';
 const TV_ID = '1396';
-const MOVIE_TOKEN = 'fixtureMovieToken.0123456789abcdef';
-const SERIES_TOKEN = 'fixtureSeriesToken.fedcba9876543210';
 const MASTER_URL = 'https://streaming.example.test/hls/fixtureAssignToken01/master.m3u8';
 const LANGUAGE_VALUES = ['Dublado', 'Dublado (Não PT-BR?)', 'Legendado', 'Legendado (Não PT-BR?)', 'Gringo', 'Idioma Desconhecido'];
 
@@ -63,7 +59,6 @@ function makeRuntime(route = () => { throw new Error('fetch inesperado'); }, bun
     btoa: (value) => Buffer.from(value, 'binary').toString('base64'),
     TMDB_API_KEY: 'chave-ficticia',
     require: (name) => {
-      if (name === 'cheerio-without-node-native') return { load };
       throw new Error(`require inesperado: ${name}`);
     },
     console: {
@@ -106,16 +101,14 @@ function pick(value, fallback, ...args) {
 
 function makeRoute(options = {}) {
   return async (url) => {
-    if (url.hostname === 'api.pomfy.stream') {
-      if (url.pathname === `/filme/${MOVIE_ID}`) return asResponse(pick(options.page, pageMovie, 'movie', url));
-      if (url.pathname === `/serie/${TV_ID}/1/1`) return asResponse(pick(options.page, pageSeries, 'tv', url));
-      if (url.pathname === '/api/play-token') {
-        const token = url.searchParams.get('t');
-        if (options.playToken !== undefined) return asResponse(pick(options.playToken, playTokenDual, token, url));
-        if (token === MOVIE_TOKEN) return asResponse(playTokenDual);
-        if (token === SERIES_TOKEN) return asResponse(playTokenFlyfile);
-        throw new Error(`Token inesperado: ${token}`);
+    if (url.hostname === 'pomfy.my') {
+      if (url.pathname === `/assistir/${MOVIE_ID}/__data.json` && url.searchParams.get('tipo') === 'filme') {
+        return asResponse(pick(options.catalog, dataMovieDual, 'movie', url));
       }
+      if (url.pathname === `/assistir/${TV_ID}/__data.json` && url.searchParams.get('tipo') === 'serie') {
+        return asResponse(pick(options.catalog, dataSeriesFlyfile, 'tv', url));
+      }
+      throw new Error(`Catálogo inesperado: ${url.pathname}${url.search}`);
     }
     if (url.hostname === 'api.flyfile.app') {
       const fileMatch = /^\/api\/public\/file\/([^/]+)$/.exec(url.pathname);
@@ -142,11 +135,15 @@ function callByPath(runtime, pathname) {
   return runtime.calls.find((call) => new URL(call.url).pathname === pathname);
 }
 
+function callsByHost(runtime, hostname) {
+  return runtime.calls.filter((call) => new URL(call.url).hostname === hostname);
+}
+
 function assertEqualLanguages(streams) {
   for (const stream of streams) assert.ok(LANGUAGE_VALUES.includes(stream.language), stream.language);
 }
 
-test('1.1 e 1.3 carrega o pacote sem rede e expõe getStreams', () => {
+test('1.1 e 1.3 carrega o pacote sem rede, expõe getStreams e não usa cheerio', () => {
   let fetchCalled = false;
   const runtime = makeRuntime(async () => {
     fetchCalled = true;
@@ -154,8 +151,10 @@ test('1.1 e 1.3 carrega o pacote sem rede e expõe getStreams', () => {
   });
   assert.equal(typeof runtime.exports.getStreams, 'function');
   assert.equal(fetchCalled, false);
-  assert.doesNotMatch(codes.gdrive, /Promise\.allSettled|AbortController|setTimeout|setInterval|TextDecoder|require\(['"]node:/);
-  assert.doesNotMatch(codes.prism, /Promise\.allSettled|AbortController|setTimeout|setInterval|TextDecoder|require\(['"]node:/);
+  for (const bundle of [codes.gdrive, codes.prism]) {
+    assert.doesNotMatch(bundle, /Promise\.allSettled|AbortController|setTimeout|setInterval|TextDecoder|require\(['"]node:/);
+    assert.doesNotMatch(bundle, /cheerio-without-node-native|script-extract|api\.pomfy\.stream\/filme|play-token/);
+  }
 });
 
 test('5.3 valida entrada antes de qualquer requisição', async () => {
@@ -179,7 +178,7 @@ test('5.3 valida entrada antes de qualquer requisição', async () => {
   for (const message of runtime.errors) assert.match(message, /^\[Pomfy\] Entrada: /);
 });
 
-test('2.1, 2.2, 2.3, 3.1, 3.2, 3.3 e 4.1 resolve o filme com metadados e cabeçalhos de embed', async () => {
+test('2.1, 2.2, 2.3, 3.1, 3.2, 3.3 e 4.1 resolve o filme com catálogo e cabeçalhos de embed', async () => {
   const runtime = makeRuntime(makeRoute(), codes.gdrive);
   const streams = await runtime.exports.getStreams(MOVIE_ID, 'movie', null, null);
 
@@ -212,17 +211,13 @@ test('2.1, 2.2, 2.3, 3.1, 3.2, 3.3 e 4.1 resolve o filme com metadados e cabeça
   assert.equal(stream.subtitles[0].headers, undefined);
   assert.deepEqual(runtime.errors, []);
   assert.deepEqual(runtime.warnings, []);
+  assert.equal(callsByHost(runtime, 'api.pomfy.stream').length, 0);
 
-  const pageCall = callByPath(runtime, `/filme/${MOVIE_ID}`);
-  assert.ok(pageCall);
-  assert.equal(pageCall.init.method, 'GET');
-  assert.equal(pageCall.init.headers.Referer, 'https://api.pomfy.stream/');
-  assert.equal(pageCall.init.headers['Sec-Fetch-Dest'], 'iframe');
-
-  const playCall = callByPath(runtime, '/api/play-token');
-  assert.ok(playCall);
-  assert.equal(new URL(playCall.url).search, `?t=${MOVIE_TOKEN}`);
-  assert.equal(playCall.init.headers.Referer, `https://api.pomfy.stream/filme/${MOVIE_ID}`);
+  const catalogCall = callByPath(runtime, `/assistir/${MOVIE_ID}/__data.json`);
+  assert.ok(catalogCall);
+  assert.equal(new URL(catalogCall.url).search, '?tipo=filme');
+  assert.equal(catalogCall.init.method, 'GET');
+  assert.equal(catalogCall.init.headers['X-Requested-With'], 'XMLHttpRequest');
 
   const fileCall = callByPath(runtime, '/api/public/file/fixtureMovie01');
   assert.ok(fileCall);
@@ -240,7 +235,7 @@ test('2.1, 2.2, 2.3, 3.1, 3.2, 3.3 e 4.1 resolve o filme com metadados e cabeça
   assert.equal(assignCall.init.headers['X-Adblock-Detected'], '0');
 });
 
-test('2.1, 2.3 e 4.4 resolve episódio pelo fallback de url Flyfile e formata o Prism', async () => {
+test('2.1, 2.3 e 4.4 resolve episódio no Flyfile de flyf.lat e formata o Prism', async () => {
   const runtime = makeRuntime(makeRoute(), codes.prism);
   const streams = await runtime.exports.getStreams(TV_ID, 'tv', 1, 1);
 
@@ -256,9 +251,9 @@ test('2.1, 2.3 e 4.4 resolve episódio pelo fallback de url Flyfile e formata o 
   assert.match(stream.title, /🗣️ Legendado/);
   assert.deepEqual(Array.from(stream.subtitles, (subtitle) => subtitle.language), ['Português']);
 
-  const pageCall = callByPath(runtime, `/serie/${TV_ID}/1/1`);
-  assert.ok(pageCall);
-  assert.equal(pageCall.init.headers['Sec-Fetch-Dest'], 'iframe');
+  const catalogCall = callByPath(runtime, `/assistir/${TV_ID}/__data.json`);
+  assert.ok(catalogCall);
+  assert.equal(new URL(catalogCall.url).search, '?tipo=serie&temporada=1&episodio=1');
 
   const fileCall = callByPath(runtime, '/api/public/file/fixtureSeries01');
   assert.ok(fileCall);
@@ -267,57 +262,75 @@ test('2.1, 2.3 e 4.4 resolve episódio pelo fallback de url Flyfile e formata o 
   assert.deepEqual(runtime.warnings, []);
 });
 
-test('2.2 e 5.1 página sem token e título indisponível são ausência sem erro', async () => {
-  const unavailable = makeRuntime(makeRoute({ page: pageUnavailable }));
-  const unavailableStreams = await unavailable.exports.getStreams(MOVIE_ID, 'movie', null, null);
-  assert.deepEqual(Array.from(unavailableStreams), []);
-  assert.deepEqual(unavailable.errors, []);
-  assert.deepEqual(unavailable.warnings, []);
-  assert.equal(callsByPath(unavailable, '/api/play-token').length, 0);
-
-  const noToken = makeRuntime(makeRoute({
-    page: '<html><body><h1 class="title">Sem Token</h1></body></html>',
-  }));
-  const noTokenStreams = await noToken.exports.getStreams(MOVIE_ID, 'movie', null, null);
-  assert.deepEqual(Array.from(noTokenStreams), []);
-  assert.deepEqual(noToken.errors, []);
-  assert.equal(callsByPath(noToken, '/api/play-token').length, 0);
-});
-
-test('2.1 e 5.2 layout sem h1.title é erro de página', async () => {
-  const runtime = makeRuntime(makeRoute({
-    page: '<html><body><script>const statusToken="fixtureUserToken.signature";</script></body></html>',
-  }));
-  const streams = await runtime.exports.getStreams(MOVIE_ID, 'movie', null, null);
-
-  assert.deepEqual(Array.from(streams), []);
-  assert.equal(runtime.errors.length, 1);
-  assert.match(runtime.errors[0], /^\[Pomfy\] Página: layout da página sem h1\.title/);
-  assert.equal(callsByPath(runtime, '/api/play-token').length, 0);
-});
-
-test('2.3 título só com Byse é ausência sem erro e sem consultar o Flyfile', async () => {
-  const runtime = makeRuntime(makeRoute({ playToken: playTokenByse }));
+test('2.2 redirect de título inexistente é ausência sem erro', async () => {
+  const runtime = makeRuntime(makeRoute({ catalog: dataRedirect }));
   const streams = await runtime.exports.getStreams(MOVIE_ID, 'movie', null, null);
 
   assert.deepEqual(Array.from(streams), []);
   assert.deepEqual(runtime.errors, []);
   assert.deepEqual(runtime.warnings, []);
-  assert.equal(runtime.calls.filter((call) => new URL(call.url).hostname === 'api.flyfile.app').length, 0);
+  assert.equal(runtime.calls.length, 1);
+  assert.equal(callsByHost(runtime, 'api.flyfile.app').length, 0);
 });
 
-test('2.3 resposta de player inválida é erro e o log não carrega o statusToken', async () => {
-  const invalidJson = makeRuntime(makeRoute({ playToken: { body: 'nao-json' } }));
-  const invalidStreams = await invalidJson.exports.getStreams(MOVIE_ID, 'movie', null, null);
-  assert.deepEqual(Array.from(invalidStreams), []);
-  assert.equal(invalidJson.errors.length, 1);
-  assert.match(invalidJson.errors[0], /^\[Pomfy\] Player: Resposta não é JSON válido em \[url\]/);
-  assert.doesNotMatch(invalidJson.errors[0], /fixtureMovieToken|master\.m3u8/);
+test('2.2 e 2.3 episódio sem fontes e título só com Byse são ausência sem erro', async () => {
+  const emptyEpisode = makeRuntime(makeRoute({ catalog: dataEpisodeEmpty }));
+  const emptyStreams = await emptyEpisode.exports.getStreams(TV_ID, 'tv', 99, 1);
+  assert.deepEqual(Array.from(emptyStreams), []);
+  assert.deepEqual(emptyEpisode.errors, []);
+  assert.deepEqual(emptyEpisode.warnings, []);
+  assert.equal(emptyEpisode.calls.length, 1);
+  assert.equal(callsByHost(emptyEpisode, 'api.flyfile.app').length, 0);
 
-  const noFields = makeRuntime(makeRoute({ playToken: { body: { provider: 'flyfile' } } }));
-  const noFieldsStreams = await noFields.exports.getStreams(MOVIE_ID, 'movie', null, null);
-  assert.deepEqual(Array.from(noFieldsStreams), []);
-  assert.match(noFields.errors[0], /^\[Pomfy\] Player: resposta do player sem campos de endereço/);
+  const byseOnly = makeRuntime(makeRoute({ catalog: dataMovieByse }));
+  const byseStreams = await byseOnly.exports.getStreams(MOVIE_ID, 'movie', null, null);
+  assert.deepEqual(Array.from(byseStreams), []);
+  assert.deepEqual(byseOnly.errors, []);
+  assert.deepEqual(byseOnly.warnings, []);
+  assert.equal(byseOnly.calls.length, 1);
+  assert.equal(callsByHost(byseOnly, 'api.flyfile.app').length, 0);
+});
+
+test('5.2 payload SvelteKit inválido, sem página ou identidade divergente é erro de catálogo', async () => {
+  const cases = [
+    [{ body: 'nao-json' }, /^\[Pomfy\] Catálogo: Resposta não é JSON válido em \[url\]/],
+    [{ body: [] }, /^\[Pomfy\] Catálogo: resposta do catálogo não é objeto/],
+    [{ body: { type: 'data' } }, /^\[Pomfy\] Catálogo: payload SvelteKit inválido: type "data"/],
+    [{ body: { type: 'data', nodes: [] } }, /^\[Pomfy\] Catálogo: payload SvelteKit sem nó de página/],
+    [{ body: { type: 'redirect', location: '/assistir/1' } }, /^\[Pomfy\] Catálogo: redirect de catálogo inesperado/],
+  ];
+  for (const [response, expected] of cases) {
+    const runtime = makeRuntime(makeRoute({ catalog: response }));
+    const streams = await runtime.exports.getStreams(MOVIE_ID, 'movie', null, null);
+    assert.deepEqual(Array.from(streams), []);
+    assert.equal(runtime.errors.length, 1);
+    assert.match(runtime.errors[0], expected);
+    assert.equal(callsByHost(runtime, 'api.flyfile.app').length, 0);
+  }
+
+  const wrongId = clone(dataMovieDual);
+  wrongId.nodes[1].data[1] = '551';
+  const wrongIdRuntime = makeRuntime(makeRoute({ catalog: wrongId }));
+  await wrongIdRuntime.exports.getStreams(MOVIE_ID, 'movie', null, null);
+  assert.match(wrongIdRuntime.errors[0], /^\[Pomfy\] Catálogo: catálogo devolveu id "551" para o pedido 550/);
+
+  const wrongType = clone(dataMovieDual);
+  wrongType.nodes[1].data[2] = 'serie';
+  const wrongTypeRuntime = makeRuntime(makeRoute({ catalog: wrongType }));
+  await wrongTypeRuntime.exports.getStreams(MOVIE_ID, 'movie', null, null);
+  assert.match(wrongTypeRuntime.errors[0], /^\[Pomfy\] Catálogo: catálogo devolveu tipo "serie" para o pedido filme/);
+
+  const withoutWatch = clone(dataMovieDual);
+  delete withoutWatch.nodes[1].data[0].watch;
+  const withoutWatchRuntime = makeRuntime(makeRoute({ catalog: withoutWatch }));
+  await withoutWatchRuntime.exports.getStreams(MOVIE_ID, 'movie', null, null);
+  assert.match(withoutWatchRuntime.errors[0], /^\[Pomfy\] Catálogo: payload SvelteKit sem nó de página/);
+
+  const invalidSources = clone(dataMovieDual);
+  invalidSources.nodes[1].data[7] = 'lista';
+  const invalidSourcesRuntime = makeRuntime(makeRoute({ catalog: invalidSources }));
+  await invalidSourcesRuntime.exports.getStreams(MOVIE_ID, 'movie', null, null);
+  assert.match(invalidSourcesRuntime.errors[0], /^\[Pomfy\] Catálogo: payload sem watch\.sources em lista/);
 });
 
 test('3.2 e 5.1 arquivo em processamento, sem qualidade ou sem videoAsset é ausência', async () => {
@@ -370,12 +383,12 @@ test('3.3 e 5.2 assign incompleto ou fora de https é erro', async () => {
   }
 });
 
-test('5.2 HTTP fora de 2xx na página, no arquivo e no assign sobe com etapa e URL saneada', async () => {
-  const page = makeRuntime(makeRoute({ page: { status: 500, body: 'erro' } }));
-  const pageStreams = await page.exports.getStreams(MOVIE_ID, 'movie', null, null);
-  assert.deepEqual(Array.from(pageStreams), []);
-  assert.match(page.errors[0], /^\[Pomfy\] Página: HTTP 500 em \[url\]/);
-  assert.equal(callsByPath(page, '/api/play-token').length, 0);
+test('5.2 HTTP fora de 2xx no catálogo, no arquivo e no assign sobe com etapa e URL saneada', async () => {
+  const catalog = makeRuntime(makeRoute({ catalog: { status: 500, body: 'erro' } }));
+  const catalogStreams = await catalog.exports.getStreams(MOVIE_ID, 'movie', null, null);
+  assert.deepEqual(Array.from(catalogStreams), []);
+  assert.match(catalog.errors[0], /^\[Pomfy\] Catálogo: HTTP 500 em \[url\]/);
+  assert.equal(callsByHost(catalog, 'api.flyfile.app').length, 0);
 
   const file = makeRuntime(makeRoute({ file: { status: 500, body: 'erro' } }));
   const fileStreams = await file.exports.getStreams(MOVIE_ID, 'movie', null, null);
@@ -529,9 +542,9 @@ test('4.4 e 5.4 contrato do stream e ausência de URL de mídia ou token nos log
   assert.doesNotMatch(streams[0].title, /master\.m3u8|fixtureAssignToken01|fixtureMovieToken/);
   assert.deepEqual(runtime.errors, []);
 
-  const invalid = makeRuntime(makeRoute({ playToken: { body: 'nao-json' } }));
+  const invalid = makeRuntime(makeRoute({ catalog: { body: 'nao-json' } }));
   await invalid.exports.getStreams(MOVIE_ID, 'movie', null, null);
-  assert.doesNotMatch(invalid.errors.join('\n'), /master\.m3u8|fixtureAssignToken01|fixtureMovieToken|fixtureSeriesToken/);
+  assert.doesNotMatch(invalid.errors.join('\n'), /master\.m3u8|fixtureAssignToken01|fixtureMovieToken|fixtureSeriesToken|embed-token/);
 });
 
 test('5.4 fixtures sanitizadas não contêm URL de master, hash longo ou domínio de mídia real', () => {
@@ -549,7 +562,7 @@ test('1.2 entrada do Pomfy no manifest', () => {
   const entry = manifest.scrapers.find((scraper) => scraper.id === 'pomfy');
   assert.ok(entry);
   assert.equal(entry.name, 'Pomfy');
-  assert.equal(entry.version, '1.0.0');
+  assert.equal(entry.version, '1.1.0');
   assert.deepEqual(entry.supportedTypes, ['movie', 'tv']);
   assert.deepEqual(entry.formats, ['m3u8']);
   assert.deepEqual(entry.contentLanguage, ['pt']);

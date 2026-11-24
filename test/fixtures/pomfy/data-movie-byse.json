@@ -1,0 +1,33 @@
+{
+  "type": "data",
+  "nodes": [
+    {
+      "type": "data",
+      "data": [
+        { "topbar": 1, "user": 2, "cadastrosFechados": 3 },
+        [],
+        null,
+        true
+      ],
+      "uses": {}
+    },
+    {
+      "type": "data",
+      "data": [
+        { "id": 1, "tipo": 2, "title": 3, "year": 4, "watch": 5 },
+        "550",
+        "filme",
+        "Filme Exemplo",
+        "2024",
+        { "mode": 6, "sources": 7 },
+        "direct",
+        [8],
+        { "kind": 9, "label": 10, "embedUrl": 11 },
+        "byse",
+        "Servidor 1",
+        "https://pomfy.example.test/e/fixtureByse01"
+      ],
+      "uses": { "search_params": ["tipo"], "params": ["id"] }
+    }
+  ]
+}

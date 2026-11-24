@@ -1,9 +1,9 @@
 /**
  * Provedor Pomfy: fronteira do contrato do Nuvio.
  *
- * O app entrega o ID do TMDB; o provedor consulta a página pública da API Pomfy,
- * troca o token de embed pelo player e resolve somente o HLS entregue pelo Flyfile.
- * Títulos publicados apenas no Byse são ausência reconhecida.
+ * O app entrega o ID do TMDB; o provedor consulta o payload SvelteKit do catálogo
+ * Pomfy e resolve somente o HLS entregue pelo Flyfile. Títulos publicados apenas
+ * no Byse são ausência reconhecida.
  */
 
 import { sortByQuality } from '../_blocks/stream-build/index.mjs';

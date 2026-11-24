@@ -8,54 +8,54 @@ Resolver pedidos de filme e série do catálogo Pomfy pelo ID do TMDB, trocar o 
 
 ### Requirement: Atendimento por ID do TMDB
 
-O provedor SHALL montar o endereço do conteúdo diretamente com o ID do TMDB recebido: `GET /filme/<id>` para filme e `GET /serie/<id>/<temporada>/<episódio>` para série. O provedor SHALL aceitar somente `tmdbId` numérico, `mediaType` `movie` ou `tv` e, em série, temporada e episódio inteiros a partir de 1. Entrada inválida SHALL ser rejeitada antes de qualquer requisição.
+O provedor SHALL consultar `https://pomfy.my/assistir/<id>/__data.json` com `tipo=filme` para filme e `tipo=serie&temporada=<t>&episodio=<e>` para série, sem consulta ao TMDB. O provedor SHALL aceitar somente `tmdbId` numérico, `mediaType` `movie` ou `tv` e, em série, temporada e episódio inteiros a partir de 1. Entrada inválida SHALL falhar antes de qualquer rede.
 
 #### Scenario: Pedido de filme
 - **WHEN** o app chama o provedor com `mediaType` `movie` e um `tmdbId` numérico
-- **THEN** o provedor consulta `/filme/<id>` sem buscar por título nem consultar o TMDB.
+- **THEN** o provedor consulta `/assistir/<id>/__data.json?tipo=filme` sem buscar por título nem consultar o TMDB.
 
 #### Scenario: Pedido de série
 - **WHEN** o app chama o provedor com `mediaType` `tv`, temporada e episódio válidos
-- **THEN** o provedor consulta `/serie/<id>/<temporada>/<episódio>`.
+- **THEN** o provedor consulta `/assistir/<id>/__data.json?tipo=serie&temporada=<t>&episodio=<e>`.
 
 #### Scenario: Entrada inválida
 - **WHEN** o `tmdbId` não é numérico, o `mediaType` é desconhecido ou a série não traz temporada/episódio positivos
 - **THEN** o provedor lança erro antes de qualquer requisição e `getStreams` devolve lista vazia.
 
-### Requirement: Token de embed da página Pomfy
+### Requirement: Metadados e fontes do catálogo Pomfy
 
-O provedor SHALL consultar a página do conteúdo com o contexto de iframe exigido pela fonte e SHALL extrair o valor de `statusToken`. Página válida sem `statusToken` SHALL ser ausência reconhecida. HTML que não contenha a estrutura esperada da página SHALL ser erro de layout.
+O provedor SHALL decodificar o payload SvelteKit (`__data.json`) da resposta de `pomfy.my` para obter `id`, `tipo`, `title`, `year` e `watch.sources`. Resposta `{"type":"redirect","location":"/"}` ou `watch.sources` vazio SHALL ser ausência reconhecida. JSON inválido, estrutura fora do contrato ou `tipo`/`id` divergentes do pedido SHALL lançar erro.
 
-#### Scenario: Página com token
-- **WHEN** a página do filme ou episódio traz `statusToken` com uma string
-- **THEN** o provedor usa esse valor na troca pelo player.
+#### Scenario: Título existente com metadados e fontes
+- **WHEN** `pomfy.my` devolve `type: "data"` com `id` e `tipo` compatíveis com o pedido
+- **THEN** o provedor extrai título, ano e `watch.sources` sem usar `cheerio` nem `TMDB_API_KEY`.
 
-#### Scenario: Conteúdo sem token
-- **WHEN** a página existe, mas `statusToken` é nulo ou o título está indisponível
+#### Scenario: Título inexistente no catálogo
+- **WHEN** `pomfy.my` responde `{"type":"redirect","location":"/"}`
 - **THEN** o provedor devolve lista vazia sem erro.
 
-#### Scenario: Layout alterado
-- **WHEN** a resposta não tem a marcação de título nem o script esperado da página Pomfy
-- **THEN** o provedor lança erro de layout.
+#### Scenario: Episódio inexistente na série
+- **WHEN** `pomfy.my` devolve `watch` com `mode: "none"` e `sources: []`
+- **THEN** o provedor devolve lista vazia sem erro.
 
-### Requirement: Seleção do player Flyfile
+#### Scenario: Contrato alterado ou tipo divergente
+- **WHEN** a resposta não é JSON válido, não contém o nó de dados da página ou traz `tipo` diferente do pedido
+- **THEN** o provedor lança erro de catálogo.
 
-O provedor SHALL trocar o `statusToken` por `GET /api/play-token?t=<token>` e SHALL selecionar o endereço Flyfile publicado em `flyfileUrl` ou, quando ele for nulo, em `url` cujo host seja `flyfile.app` ou `flyf.lat`. Resposta sem endereço Flyfile, inclusive `flyfileUrl` nulo com `byseUrl`/`url` do Byse, SHALL ser ausência reconhecida. Resposta fora de JSON ou sem os campos do contrato SHALL ser erro.
+### Requirement: Seleção da opção Flyfile
 
-#### Scenario: Título com Flyfile
-- **WHEN** a troca do token devolve `flyfileUrl` apontando para `/embed/<id>`
-- **THEN** o provedor segue para a API do Flyfile usando o ID extraído.
+O provedor SHALL selecionar em `watch.sources` a opção com `kind: "flyfile"` e `embedUrl` em `flyfile.app` ou `flyf.lat` no caminho `/embed/<id>`. Lista sem opção Flyfile — inclusive apenas com `byse` — SHALL ser ausência reconhecida. `watch` ausente ou `sources` fora do tipo lista SHALL lançar erro.
 
-#### Scenario: Título com `url` Flyfile
-- **WHEN** `flyfileUrl` é nulo e `url` aponta para um host Flyfile em `/embed/<id>`
-- **THEN** o provedor usa esse endereço como opção Flyfile.
+#### Scenario: Título com Flyfile e Byse
+- **WHEN** `watch.sources` contém `byse` e `flyfile` com `embedUrl` em `/embed/<id>`
+- **THEN** o provedor ignora o Byse e segue para a API do Flyfile com o ID e a URL do embed.
 
-#### Scenario: Título só com Byse
-- **WHEN** a troca do token devolve somente `byseUrl` ou `url` do Byse
-- **THEN** o provedor devolve lista vazia sem erro, porque o Byse não é integrado.
+#### Scenario: Título apenas no Byse
+- **WHEN** `watch.sources` contém apenas opções com `kind: "byse"`
+- **THEN** o provedor devolve lista vazia sem erro e sem consultar o Flyfile.
 
-#### Scenario: Resposta de player inválida
-- **WHEN** a troca do token devolve corpo não JSON ou não informa nenhum endereço reconhecível
+#### Scenario: Estrutura de fontes inválida
+- **WHEN** o payload decodificado omite `watch` ou traz `watch.sources` que não é lista
 - **THEN** o provedor lança erro.
 
 ### Requirement: Resolução do HLS no Flyfile
@@ -128,14 +128,14 @@ O provedor SHALL incluir as legendas anunciadas pelo arquivo Flyfile como `subti
 
 ### Requirement: Ausência e falhas
 
-Ausência reconhecida — página sem `statusToken`, resposta só com Byse, arquivo não pronto, sem qualidade ou sem `videoAsset` — SHALL devolver lista vazia sem erro. Falha de rede, HTTP fora de 2xx, JSON inválido, layout alterado e `assign` incompleto SHALL lançar erro. Somente `getStreams` SHALL capturar a falha final, registrar `console.error('[Pomfy] ...')` e devolver lista vazia, sem streams parciais.
+Ausência reconhecida — redirect de título inexistente, `watch.sources` vazio, resposta só com Byse, arquivo não pronto, sem qualidade ou sem `videoAsset` — SHALL devolver lista vazia sem erro. Falha de rede, HTTP fora de 2xx, JSON ou payload SvelteKit inválido, identidade divergente e `assign` incompleto SHALL lançar erro, capturado só em `getStreams` com `console.error('[Pomfy] ...')`.
 
 #### Scenario: Ausência
-- **WHEN** a fonte conhece o título, mas não oferece Flyfile pronto
+- **WHEN** o título não existe no catálogo, não tem episódio ou não oferece Flyfile pronto
 - **THEN** o provedor devolve lista vazia sem `console.error`.
 
 #### Scenario: Falha fatal
-- **WHEN** a página ou a API do Flyfile falha depois de o token ter sido obtido
+- **WHEN** a consulta ao catálogo ou à API do Flyfile falha com HTTP fora de 2xx ou contrato inválido
 - **THEN** o erro sobe e `getStreams` devolve lista vazia com `console.error` contendo o prefixo `[Pomfy]`.
 
 ### Requirement: Contrato do stream

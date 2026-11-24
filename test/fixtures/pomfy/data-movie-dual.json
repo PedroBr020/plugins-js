@@ -1,0 +1,40 @@
+{
+  "type": "data",
+  "nodes": [
+    {
+      "type": "data",
+      "data": [
+        { "topbar": 1, "user": 2, "cadastrosFechados": 3 },
+        [],
+        null,
+        true
+      ],
+      "uses": {}
+    },
+    {
+      "type": "data",
+      "data": [
+        { "id": 1, "tipo": 2, "title": 3, "year": 4, "watch": 5 },
+        "550",
+        "filme",
+        "Filme Exemplo",
+        "2024",
+        { "mode": 6, "sources": 7 },
+        "choose",
+        [8, 13],
+        { "kind": 9, "label": 10, "description": 11, "embedUrl": 12 },
+        "byse",
+        "Servidor 1",
+        "Mais rápido e com boa qualidade",
+        "https://pomfy.example.test/e/fixtureByse01",
+        { "kind": 14, "label": 15, "description": 16, "embedUrl": 17, "token": 18 },
+        "flyfile",
+        "Servidor 2",
+        "Lento, mas com ótima qualidade",
+        "https://flyfile.app/embed/fixtureMovie01",
+        "fixtureMovie01.embed-token"
+      ],
+      "uses": { "search_params": ["tipo"], "params": ["id"] }
+    }
+  ]
+}
