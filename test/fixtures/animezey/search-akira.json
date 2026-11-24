@@ -1,0 +1,17 @@
+{
+  "nextPageToken": null,
+  "curPageIndex": 0,
+  "data": {
+    "files": [
+      {
+        "mimeType": "video/x-matroska",
+        "size": "2147483648",
+        "name": "Akira 1988 Penta Bluray1080p.mkv",
+        "modifiedTime": "2026-01-01T00:00:00Z",
+        "id": "file-akira",
+        "driveId": "drive-akira",
+        "link": "/download.aspx?file=fictional-akira&expiry=999&mac=fictional"
+      }
+    ]
+  }
+}

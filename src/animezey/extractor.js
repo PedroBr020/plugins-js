@@ -19,6 +19,7 @@ const MAX_MOVIE_FILES = 5;
 const MAX_EPISODE_FILES = 2;
 const MIN_TITLE_SCORE = 0.8;
 const VIDEO_EXTENSIONS = new Set(['mkv', 'mp4', 'avi', 'mov', 'webm']);
+const RESOLUTION_PAIR = /(^|[^0-9])\d{3,4}x\d{3,4}(?=[^0-9]|$)/gi;
 const RELEASE_TAGS = /\b(?:bd|bdrip|web[- ]?dl|webrip|bluray|brrip|bdremux|remux|dvdrip|hdtv|x264|x265|h\.?264|h\.?265|hevc|avc|aac|ac3|eac3|flac|dts|dual(?:\s+audio)?|dublado|legendado|1080p|720p|480p|2160p|4k|10bit|8bit)\b/gi;
 
 /**
@@ -134,6 +135,12 @@ function buildQueries(media, mediaType, coordinates) {
     if (media.originalTitle !== media.title) {
       terms.push(media.year === null ? media.originalTitle : `${media.originalTitle} ${media.year}`);
     }
+    for (const entry of media.romajiTitles || []) {
+      const romaji = entry && typeof entry.title === 'string' ? entry.title.trim() : '';
+      if (romaji === '') continue;
+      terms.push(romaji);
+      if (media.year !== null) terms.push(`${romaji} ${media.year}`);
+    }
   } else {
     const season = pad(coordinates.season);
     const episode = pad(coordinates.episode);
@@ -195,9 +202,14 @@ function validateFile(file, media, mediaType, coordinates) {
  * @returns {object|null} Coordenadas vazias ou `null`.
  */
 function validateMovie(file, media) {
-  const year = readYear(file.name);
-  if (year !== null && media.year !== null && Math.abs(year - media.year) > 1) return null;
-  const title = cleanMovieTitle(file.name);
+  const years = readMovieYears(file.name);
+  let rawTitle = file.name;
+  if (years.length > 0 && media.year !== null) {
+    const compatible = years.find((entry) => Math.abs(entry.year - media.year) <= 1);
+    if (compatible === undefined) return null;
+    rawTitle = file.name.slice(0, compatible.index);
+  }
+  const title = cleanMovieTitle(rawTitle);
   return titleMatches(title, media) ? {} : null;
 }
 
@@ -261,13 +273,24 @@ function absoluteCoordinates(name) {
 }
 
 /**
- * Extrai o ano de quatro dígitos do nome.
+ * Lista os anos de quatro dígitos do nome do arquivo, ignorando pares de resolução.
  * @param {string} name - Nome do arquivo.
- * @returns {number|null}
+ * @returns {{ year: number, index: number }[]} Anos encontrados e a posição inicial de cada um em `name`.
  */
-function readYear(name) {
-  const match = /(?:^|[^0-9])((?:19|20)\d{2})(?:[^0-9]|$)/.exec(name);
-  return match === null ? null : Number(match[1]);
+function readMovieYears(name) {
+  const masked = name.replace(
+    RESOLUTION_PAIR,
+    (match, prefix) => `${prefix}${' '.repeat(match.length - prefix.length)}`,
+  );
+  const pattern = /(?:^|[^0-9])((?:19|20)\d{2})(?=[^0-9]|$)/g;
+  const years = [];
+  let match = pattern.exec(masked);
+  while (match !== null) {
+    const index = match.index + (match[0].length - match[1].length);
+    years.push({ year: Number(match[1]), index });
+    match = pattern.exec(masked);
+  }
+  return years;
 }
 
 /**
@@ -291,6 +314,7 @@ function cleanTitle(value) {
     .replace(/^\s*(?:\[[^\]]*\]\s*)+/g, '')
     .replace(/\[[^\]]*\]/g, ' ')
     .replace(/[._]+/g, ' ')
+    .replace(RESOLUTION_PAIR, '$1 ')
     .replace(RELEASE_TAGS, ' ')
     .replace(/\s+-\s*$/g, ' ')
     .replace(/\s+/g, ' ')

@@ -1,0 +1,16 @@
+{
+  "nextPageToken": null,
+  "curPageIndex": 0,
+  "data": {
+    "files": [
+      {
+        "mimeType": "application/vnd.google-apps.folder",
+        "name": "Princesa Mononoke (1997)",
+        "modifiedTime": "2026-01-01T00:00:00Z",
+        "id": "folder-mononoke",
+        "driveId": "drive-mononoke",
+        "link": "/0:find?id=fictional-mononoke-folder"
+      }
+    ]
+  }
+}

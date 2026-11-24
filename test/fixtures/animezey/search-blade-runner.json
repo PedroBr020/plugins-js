@@ -1,0 +1,17 @@
+{
+  "nextPageToken": null,
+  "curPageIndex": 0,
+  "data": {
+    "files": [
+      {
+        "mimeType": "video/x-matroska",
+        "size": "3221225472",
+        "name": "Blade Runner 2049 2017 Bluray 1080p Dual Audio.mkv",
+        "modifiedTime": "2026-01-01T00:00:00Z",
+        "id": "file-blade-runner-2049",
+        "driveId": "drive-blade-runner-2049",
+        "link": "/download.aspx?file=fictional-blade-runner-2049&expiry=999&mac=fictional"
+      }
+    ]
+  }
+}

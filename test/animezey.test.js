@@ -18,8 +18,15 @@ const searchMalformed = readJson('search-malformed.json');
 const searchMissingLink = readJson('search-missing-link.json');
 const searchPartialLink = readJson('search-partial-link.json');
 const searchWrongYear = readJson('search-wrong-year.json');
+const searchMononokeFolder = readJson('search-mononoke-folder.json');
+const searchMononokeRomaji = readJson('search-mononoke-romaji.json');
+const searchAkira = readJson('search-akira.json');
+const searchBladeRunner = readJson('search-blade-runner.json');
 
 const MOVIE_ID = '129';
+const MONONOKE_ID = '128';
+const AKIRA_ID = '149';
+const BLADE_RUNNER_ID = '335984';
 const TV_ID = '95479';
 const NARUTO_ID = '46260';
 const LANGUAGE_VALUES = ['Dublado', 'Dublado (Não PT-BR?)', 'Legendado', 'Legendado (Não PT-BR?)', 'Gringo', 'Idioma Desconhecido'];
@@ -29,6 +36,22 @@ const TMDB_BY_ID = {
     title: 'A Viagem de Chihiro',
     originalTitle: '千と千尋の神隠し',
     year: 2001,
+  }),
+  [MONONOKE_ID]: tmdbMovie({
+    title: 'Princesa Mononoke',
+    originalTitle: 'もののけ姫',
+    year: 1997,
+    romajiTitles: ['Mononoke Hime'],
+  }),
+  [AKIRA_ID]: tmdbMovie({
+    title: 'Akira',
+    originalTitle: 'アキラ',
+    year: 1988,
+  }),
+  [BLADE_RUNNER_ID]: tmdbMovie({
+    title: 'Blade Runner 2049',
+    originalTitle: 'Blade Runner 2049',
+    year: 2017,
   }),
   [TV_ID]: tmdbTv({
     title: 'Jujutsu Kaisen',
@@ -112,7 +135,7 @@ function asResponse(value) {
   return { body: value };
 }
 
-function tmdbMovie({ title, originalTitle, year, alternativeTitles = [] }) {
+function tmdbMovie({ title, originalTitle, year, alternativeTitles = [], romajiTitles = [] }) {
   return {
     id: 1,
     title,
@@ -123,7 +146,10 @@ function tmdbMovie({ title, originalTitle, year, alternativeTitles = [] }) {
     origin_country: ['JP'],
     external_ids: { imdb_id: 'tt0000001' },
     alternative_titles: {
-      titles: alternativeTitles.map((alternative) => ({ iso_3166_1: 'BR', title: alternative })),
+      titles: [
+        ...alternativeTitles.map((alternative) => ({ iso_3166_1: 'BR', title: alternative })),
+        ...romajiTitles.map((romaji) => ({ iso_3166_1: 'JP', type: 'Romaji', title: romaji })),
+      ],
     },
   };
 }
@@ -161,6 +187,10 @@ function defaultTmdb(url) {
 
 function searchFor(query) {
   if (query.includes('Chihiro')) return searchChihiro;
+  if (query === 'Mononoke Hime') return searchMononokeRomaji;
+  if (query.includes('Mononoke') && !query.includes('1997')) return searchMononokeFolder;
+  if (query.includes('Akira')) return searchAkira;
+  if (query.includes('Blade Runner 2049')) return searchBladeRunner;
   if (query.includes('Jujutsu')) return searchJjk;
   if (query.includes('Naruto') || query.includes('Boruto')) return searchBoruto;
   return searchEmpty;
@@ -244,6 +274,82 @@ test('rejeita filme com ano divergente', async () => {
   const streams = await runtime.exports.getStreams(MOVIE_ID, 'movie', null, null);
   assert.deepEqual(Array.from(streams), []);
   assert.deepEqual(runtime.errors, []);
+});
+
+test('encontra filme pelo romaji e não lê resolução NNNNxNNNN como ano', async () => {
+  const runtime = makeRuntime(makeRoute(), codes.prism);
+  const streams = await runtime.exports.getStreams(MONONOKE_ID, 'movie', null, null);
+
+  assert.equal(streams.length, 1);
+  const [stream] = streams;
+  assert.equal(stream.url, 'https://animezey16082023.animezey16082023.workers.dev/download.aspx?file=fictional-mononoke&expiry=999&mac=fictional');
+  assert.equal(stream.language, 'Dublado (Não PT-BR?)');
+  assert.equal(stream.type, 'mkv');
+  assert.equal(stream.size, '4.50 GB');
+  assert.deepEqual(runtime.errors, []);
+  const queries = searchCalls(runtime.calls).map((call) => JSON.parse(call.init.body).q);
+  assert.ok(queries.includes('Mononoke Hime'));
+  assert.ok(queries.length <= 6);
+});
+
+test('respeita o teto de seis consultas mesmo com vários títulos romaji em filme', async () => {
+  const runtime = makeRuntime(makeRoute({
+    tmdb: () => tmdbMovie({
+      title: 'Princesa Mononoke',
+      originalTitle: 'もののけ姫',
+      year: 1997,
+      romajiTitles: ['Mononoke Hime', 'Mononoke-hime', 'Princess Mononoke'],
+    }),
+    search: () => searchEmpty,
+  }));
+  const streams = await runtime.exports.getStreams(MONONOKE_ID, 'movie', null, null);
+  assert.deepEqual(Array.from(streams), []);
+  assert.equal(searchCalls(runtime.calls).length, 6);
+});
+
+test('corta o título de filme no ano compatível e aceita metadados posteriores', async () => {
+  const runtime = makeRuntime(makeRoute(), codes.prism);
+  const streams = await runtime.exports.getStreams(AKIRA_ID, 'movie', null, null);
+
+  assert.equal(streams.length, 1);
+  const [stream] = streams;
+  assert.equal(stream.url, 'https://animezey16082023.animezey16082023.workers.dev/download.aspx?file=fictional-akira&expiry=999&mac=fictional');
+  assert.equal(stream.quality, 'Desconhecida');
+  assert.equal(stream.type, 'mkv');
+  assert.deepEqual(runtime.errors, []);
+});
+
+test('preserva ano dentro do título quando o nome traz o ano de lançamento compatível', async () => {
+  const runtime = makeRuntime(makeRoute(), codes.prism);
+  const streams = await runtime.exports.getStreams(BLADE_RUNNER_ID, 'movie', null, null);
+
+  assert.equal(streams.length, 1);
+  const [stream] = streams;
+  assert.equal(stream.url, 'https://animezey16082023.animezey16082023.workers.dev/download.aspx?file=fictional-blade-runner-2049&expiry=999&mac=fictional');
+  assert.equal(stream.quality, '1080p');
+  assert.equal(stream.language, 'Dublado (Não PT-BR?)');
+  assert.deepEqual(runtime.errors, []);
+
+  const wrongRuntime = makeRuntime(makeRoute({
+    search: () => ({
+      nextPageToken: null,
+      curPageIndex: 0,
+      data: {
+        files: [
+          {
+            mimeType: 'video/x-matroska',
+            size: '3221225472',
+            name: 'Blade Runner 2049 2010 Bluray 1080p.mkv',
+            id: 'file-blade-runner-wrong-year',
+            link: '/download.aspx?file=fictional-wrong',
+          },
+        ],
+      },
+    }),
+  }));
+  const wrongStreams = await wrongRuntime.exports.getStreams(BLADE_RUNNER_ID, 'movie', null, null);
+  assert.deepEqual(Array.from(wrongStreams), []);
+  assert.deepEqual(wrongRuntime.errors, []);
 });
 
 test('resolve episódio com coordenadas explícitas e rejeita temporada divergente', async () => {

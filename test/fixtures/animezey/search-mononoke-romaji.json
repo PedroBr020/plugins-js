@@ -1,0 +1,17 @@
+{
+  "nextPageToken": null,
+  "curPageIndex": 0,
+  "data": {
+    "files": [
+      {
+        "mimeType": "video/x-matroska",
+        "size": "4831838208",
+        "name": "Mononoke Hime BD (1920x1040) Dual Audio 5.1.mkv",
+        "modifiedTime": "2026-01-01T00:00:00Z",
+        "id": "file-mononoke",
+        "driveId": "drive-mononoke",
+        "link": "/download.aspx?file=fictional-mononoke&expiry=999&mac=fictional"
+      }
+    ]
+  }
+}
