@@ -167,30 +167,6 @@ O resumo SHALL mostrar títulos resolvidos sobre títulos da amostra. `movie` e 
 1. **WHEN** dois títulos testados têm a tag `gl` e ambos resolvem
 2. **THEN** a coluna `gl` indica `✅ 2/2`, sem alterar o indicativo de `tv`.
 
-### Requirement: Status público independente de testes unitários
-
-O status SHALL ser `Estável` com todos os tipos comprovados, `Parcial` quando parte é comprovada e o restante conclui sem resolução, `Instável` quando todos concluem sem resolução e `Não verificado` sem evidência aplicável suficiente. Não SHALL existir status `Desativado`: o provedor inviável é removido do repositório. Aprovação e cobertura offline SHALL não participar da classificação.
-
-#### Scenario: Sucesso baixo não significa parcial
-
-1. **WHEN** `movie` e `tv` resolvem somente um título cada
-2. **THEN** o status é `Estável`, com indicativo `✅ 1/5` em cada uma dessas colunas.
-
-#### Scenario: Falha de infraestrutura sem evidência
-
-1. **WHEN** a avaliação é inconclusiva e não comprova todos os tipos
-2. **THEN** o status é `Não verificado`, e o relatório registra o resultado inconclusivo.
-
-#### Scenario: Mudança do código
-
-1. **WHEN** a configuração avaliada muda e só existe verificação da configuração anterior
-2. **THEN** os resultados anteriores são limpos da tabela e o provedor fica `Não verificado` até uma nova execução.
-
-#### Scenario: Status desativado na tabela
-
-1. **WHEN** uma linha de `providers.md` exibe `⚫ Desativado`
-2. **THEN** a validação da tabela rejeita o status, porque o valor esperado é derivado só da evidência online.
-
 ### Requirement: Publicação com evidência online
 
 Uma versão SHALL ser considerada verificada para publicação somente com evidência online de pelo menos uma resolução por tipo suportado para o pacote e perfil correspondentes. A verificação online SHALL ser acionada explicitamente e separada dos testes unitários de desenvolvimento, que permanecem sem rede e sem resultados no catálogo público.
@@ -202,36 +178,32 @@ Uma versão SHALL ser considerada verificada para publicação somente com evid�
 
 ### Requirement: Resumo público da última rodada
 
-`providers.md` SHALL conter uma tabela única com uma linha por provedor, identificado pelo ID na coluna `Provedor`, e os resultados mais recentes. A coluna `Tipo` SHALL exibir `P2P` ou `HTTP`. Ao registrar uma rodada, o sistema SHALL atualizar somente a linha correspondente. Metadados da execução e resultados por título SHALL ficar no relatório local.
+`providers.md` SHALL conter uma tabela única com uma linha por provedor publicado identificado pelo ID. As colunas SHALL seguir a ordem `Provedor`, `movie`, `tv`, `anime`, `dorama`, `novela`, `donghua`, `anos-2mil`, `gl` e `Última verificação`, com exatamente dez colunas. O registro de uma rodada SHALL atualizar somente a linha avaliada. Metadados da execução e resultados por título SHALL ficar no relatório local.
 
 #### Scenario: Nova atualização
 
 1. **WHEN** uma segunda rodada é registrada para um provedor
-2. **THEN** o resumo novo substitui os resultados anteriores na linha, sem atualizar outras linhas.
+2. **THEN** os novos resultados e a nova data substituem os anteriores na linha desse provedor, com as demais linhas intactas.
 
 #### Scenario: Tentativa inconclusiva após sucesso
 
-1. **WHEN** uma nova tentativa inconclusiva sem comprovação dos tipos é registrada para um provedor antes estável
-2. **THEN** o resumo passa a refletir a nova tentativa com status `Não verificado`.
+1. **WHEN** uma nova tentativa inconclusiva é registrada após uma rodada estável
+2. **THEN** os resultados e a data na linha refletem a nova tentativa, e o relatório informa `Não verificado` se faltar comprovação para algum tipo.
+
+#### Scenario: Evidência de uma configuração anterior
+
+1. **WHEN** o pacote, o perfil ou os catálogos mudam e a verificação existente corresponde à configuração anterior
+2. **THEN** até o registro de uma nova rodada, os resultados anteriores são limpos, `❌` indica cada tipo fora do escopo e a última data conhecida é preservada.
 
 #### Scenario: Migração do catálogo atual
 
 1. **WHEN** um registro anterior contém somente aprovação de testes offline
-2. **THEN** a tabela indica ausência de amostra online e a aprovação não comprova o funcionamento.
+2. **THEN** a tabela indica ausência de amostra online, e a aprovação offline fica restrita à validação de desenvolvimento.
 
 #### Scenario: Tipo de entrega
 
-1. **WHEN** a tabela apresenta um provedor de torrent ou um provedor de mídia por HTTP(S)
-2. **THEN** a coluna `Tipo` exibe `P2P` para torrent e `HTTP` para HTTP(S).
-
-### Requirement: Status visual e data curta
-
-A tabela SHALL exibir o status com `🟢` para `Estável`, `🔵` para `Parcial`, `🔴` para `Instável` e `🟠` para `Não verificado`. A coluna de última verificação SHALL exibir somente a data no formato `AAAA-MM-DD`.
-
-#### Scenario: Status visual na tabela
-
-1. **WHEN** a tabela de provedores é exibida
-2. **THEN** o status aparece com o indicador correspondente (`🟢`, `🔵`, `🔴` ou `🟠`) e a última verificação aparece apenas como data.
+1. **WHEN** a tabela apresenta um provedor de torrent e um provedor de mídia por HTTP(S)
+2. **THEN** ambas as linhas seguem as mesmas dez colunas de identificação, resultados por catálogo e data.
 
 ### Requirement: Evidência sanitizada e credenciais externas
 
@@ -249,12 +221,12 @@ O sistema SHALL receber a chave TMDB apenas em execução. O relatório SHALL gu
 
 ### Requirement: Variante sem filtros como referência pública
 
-A verificação que atualiza o status público SHALL executar o pacote publicado de `prism/all/all/all` e registrar sua identidade. A evidência de uma combinação filtrada SHALL ficar no relatório da execução correspondente.
+A rodada registrada na tabela pública SHALL executar o pacote publicado de `prism/all/all/all` e registrar sua identidade. A evidência de uma combinação filtrada SHALL ficar no relatório da execução correspondente.
 
 #### Scenario: Perfil filtrado esvazia a lista
 
 1. **WHEN** uma execução online valida uma variante que aplica filtros e recebe lista vazia
-2. **THEN** o resultado fica no relatório da variante e o status público continua baseado no pacote de referência.
+2. **THEN** o relatório da variante registra o resultado, e a tabela preserva os resultados e a data da última rodada de referência registrada.
 
 ### Requirement: Identidade com a combinação executada
 
@@ -264,3 +236,31 @@ A verificação online SHALL usar o ID da entrada do manifest selecionado e incl
 
 1. **WHEN** dois manifests apontam para os mesmos bytes de um pacote e configuram pisos diferentes
 2. **THEN** cada execução aplica seu próprio piso e registra uma identidade distinta.
+
+### Requirement: Classificação da rodada independente de testes unitários
+
+A verificação online SHALL classificar a rodada como `Estável` com todos os tipos suportados comprovados, `Parcial` com parte comprovada e o restante concluído sem resolução, `Instável` com todos concluídos sem resolução ou `Não verificado` sem evidência aplicável suficiente. O relatório local e o terminal SHALL informar a classificação, usando somente a evidência online. A classificação SHALL usar somente esses quatro valores.
+
+#### Scenario: Um título resolvido por tipo
+
+1. **WHEN** `movie` e `tv` resolvem um título cada em uma rodada de referência registrada
+2. **THEN** o terminal e o relatório informam `Estável`, e a tabela exibe `✅ 1/5` nas duas colunas.
+
+#### Scenario: Falha de infraestrutura sem evidência
+
+1. **WHEN** a avaliação é inconclusiva e carece de comprovação para um ou mais tipos
+2. **THEN** a classificação é `Não verificado`, e o relatório registra o resultado inconclusivo.
+
+### Requirement: Data curta da última verificação
+
+A coluna `Última verificação` SHALL exibir a última data registrada em `AAAA-MM-DD` ou `—` quando ainda não houver data registrada.
+
+#### Scenario: Registro da rodada
+
+1. **WHEN** uma rodada de referência é registrada
+2. **THEN** a linha do provedor exibe a data da nova rodada em `AAAA-MM-DD`.
+
+#### Scenario: Provedor sem data registrada
+
+1. **WHEN** um provedor entra na tabela antes da primeira rodada registrada
+2. **THEN** a coluna `Última verificação` exibe `—`.

@@ -81,25 +81,6 @@ Provedor sem fonte utilizável SHALL ser removido do repositório e registrado e
 - **WHEN** um ID está em `rejected-providers.md`
 - **THEN** ele não aparece em `src/manifest.json`.
 
-### Requirement: Status público preservado
-
-O caso de referência SHALL NOT alterar o status de `providers.md`. Somente a verificação online completa de cinco títulos por tipo SHALL alterar o status.
-
-#### Scenario: Caso de referência passa
-
-- **WHEN** o caso único passa
-- **THEN** o status permanece o da última verificação completa registrada.
-
-#### Scenario: Caso de referência falha
-
-- **WHEN** o caso único falha
-- **THEN** o status não é rebaixado pelo caso isolado; a verificação completa decide.
-
-#### Scenario: Rodada completa com registro
-
-- **WHEN** a verificação completa roda com `--record`
-- **THEN** `providers.md` é atualizado conforme as regras de status existentes.
-
 ### Requirement: Diagnóstico sanitizado
 
 Relatórios, specs, design e logs do ciclo SHALL NOT conter credenciais, cookies, tokens, URLs de mídia assinadas, links magnet ou o canal do ntfy.
@@ -113,3 +94,22 @@ Relatórios, specs, design e logs do ciclo SHALL NOT conter credenciais, cookies
 
 - **WHEN** um provedor é registrado como rejeitado
 - **THEN** o registro não inclui segredo, URL de mídia nem hash SHA-256; o hash de commit da referência `Removido após o commit` é permitido.
+
+### Requirement: Evidência pública preservada pelo caso de referência
+
+A execução do caso de referência SHALL preservar os resultados por catálogo e a data em `providers.md`. O registro de resultados da fonte recuperada SHALL vir de uma verificação online completa de cinco títulos por tipo suportado, na combinação `prism/all/all/all`.
+
+#### Scenario: Caso de referência passa
+
+1. **WHEN** o caso único passa
+2. **THEN** a tabela mantém os resultados e a data registrados.
+
+#### Scenario: Caso de referência falha
+
+1. **WHEN** o caso único falha
+2. **THEN** a tabela mantém os resultados e a data registrados.
+
+#### Scenario: Rodada completa com registro
+
+1. **WHEN** a verificação de referência da fonte recuperada roda com `--record`
+2. **THEN** `providers.md` recebe os resultados por catálogo e a data da rodada na linha do provedor.

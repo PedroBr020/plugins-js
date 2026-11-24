@@ -64,7 +64,7 @@ O provedor com referência SHALL declarar uma única tag `@healthCheck` no JSDoc
 
 ### Requirement: Execução de um caso no pacote implantado
 
-O serviço SHALL executar uma única chamada para o caso anotado no pacote implantado de `prism/all/all/all` da mesma revisão, usando o ID da variante e `TMDB_API_KEY` do ambiente quando necessária. O caso SHALL passar quando retornar ao menos um stream compatível com o contrato.
+O serviço SHALL executar uma única chamada para o caso anotado no pacote implantado de `prism/all/all/all` da mesma revisão, usando o ID da variante e `TMDB_API_KEY` do ambiente quando necessária. O caso SHALL passar quando retornar ao menos um stream compatível com o contrato. A tentativa SHALL preservar `providers.md`.
 
 #### Scenario: Provedor com dois tipos
 
@@ -74,7 +74,7 @@ O serviço SHALL executar uma única chamada para o caso anotado no pacote impla
 #### Scenario: Evidência pública após a execução
 
 1. **WHEN** o caso passa ou falha
-2. **THEN** a resposta informa o resultado do caso e o status público em `providers.md` continua baseado na verificação online completa.
+2. **THEN** a resposta informa o resultado do caso e a linha em `providers.md` mantém os resultados e a data da última rodada registrada.
 
 ### Requirement: Falhas do caso e erros operacionais
 
