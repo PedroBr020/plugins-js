@@ -135,7 +135,7 @@ O provedor SHALL ser considerado funcionando quando ao menos um título de cada 
 
 ### Requirement: Indicativo de acervo separado do funcionamento
 
-O resumo SHALL mostrar títulos resolvidos sobre títulos da amostra. `movie` e `tv` usam as amostras por tipo de mídia, e `anime`, `dorama`, `novela`, `donghua` e `anos-2mil` usam os títulos testados que têm a tag correspondente. O indicativo SHALL contar falhas e inconclusivos no denominador e representa somente a amostra.
+O resumo SHALL mostrar títulos resolvidos sobre títulos da amostra. `movie` e `tv` usam as amostras por tipo de mídia, e `anime`, `dorama`, `novela`, `donghua`, `anos-2mil` e `gl` usam os títulos testados que têm a tag correspondente. O indicativo SHALL contar falhas e inconclusivos no denominador e representa somente a amostra.
 
 #### Scenario: Amostra com falhas
 
@@ -161,6 +161,11 @@ O resumo SHALL mostrar títulos resolvidos sobre títulos da amostra. `movie` e 
 
 1. **WHEN** dois títulos testados têm a tag `anos-2mil` e ambos resolvem
 2. **THEN** a coluna `anos-2mil` indica `✅ 2/2`, sem alterar o indicativo de `movie`.
+
+#### Scenario: Nicho GL
+
+1. **WHEN** dois títulos testados têm a tag `gl` e ambos resolvem
+2. **THEN** a coluna `gl` indica `✅ 2/2`, sem alterar o indicativo de `tv`.
 
 ### Requirement: Status público independente de testes unitários
 

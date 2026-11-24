@@ -100,7 +100,10 @@
 
 ## Validation
 
-A preencher após a rodada online do AmyFlix.
+1. Em 2026-11-24, `npm run test:online -- --provider amyflix --record` executou o pacote `1.0.1` com o perfil `gl`, semente `880fc67f8d1e653c2e705ab18f07d594` e sete filmes e cinco séries elegíveis.
+2. A amostra resolveu por completo: `5/5` em filme e `5/5` em série; a coluna `gl` registrou `✅ 10/10`.
+3. Resultado em `providers.md`: `movie ✅ 5/5`, `tv ✅ 5/5`, `gl ✅ 10/10`, status `🟢 Estável`, data `2026-11-24`. A identidade confirma o perfil `gl` e os catálogos `2026-11-12.1`.
+4. `npm run lint` e `npm test` (2143 testes) passaram; o relatório não contém URL de mídia, magnet, hash de 40 caracteres ou credencial.
 
 ## Open Questions
 
