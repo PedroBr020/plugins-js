@@ -1,12 +1,18 @@
 <p align="center">
-  <a href="https://nathanael540.github.io/nuvio-fontes-ptbr-plugin/"><img src="assets/branding/logo.png" alt="Nuvio Fontes PT-BR" width="460"></a>
+  <a href="https://PedroBr020.github.io/plugins-js/"><img src="assets/branding/logo.png" alt="Nuvio Fontes PT-BR" width="460"></a>
 </p>
 
 <p align="center">
-  <a href="https://nathanael540.github.io/nuvio-fontes-ptbr-plugin/"><img src="https://img.shields.io/badge/Gerar-manifest-orange" alt="Gerar manifest"></a> <a href="providers.md"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnathanael540%2Fnuvio-fontes-ptbr-plugin%2Fmain%2Fsrc%2Fmanifest.json&query=%24.scrapers.length&label=provedores&color=brightgreen" alt="Provedores"></a> <a href="https://discord.com/invite/YvCqRYe9gw"><img src="https://img.shields.io/badge/Comunidade_no-Discord-blue?logo=discord&logoColor=white" alt="Discord"></a> <a href="https://discord.com/invite/YvCqRYe9gw"><img src="https://img.shields.io/discord/1539847210143981619?label=discord&logo=discord&logoColor=white" alt="Discord Online"></a> <a href="https://github.com/tapframe/NuvioStreaming"><img src="https://img.shields.io/badge/Feito_para_o-Nuvio-purple" alt="Feito para o Nuvio"></a>
+  <a href="https://PedroBr020.github.io/plugins-js/"><img src="https://img.shields.io/badge/Gerar-manifest-orange" alt="Gerar manifest"></a> <a href="providers.md"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPedroBr020%2Fplugins-js%2Fmain%2Fsrc%2Fmanifest.json&query=%24.scrapers.length&label=provedores&color=brightgreen" alt="Provedores"></a> <a href="https://discord.com/invite/YvCqRYe9gw"><img src="https://img.shields.io/badge/Comunidade_no-Discord-blue?logo=discord&logoColor=white" alt="Discord"></a> <a href="https://discord.com/invite/YvCqRYe9gw"><img src="https://img.shields.io/discord/1539847210143981619?label=discord&logo=discord&logoColor=white" alt="Discord Online"></a> <a href="https://github.com/tapframe/NuvioStreaming"><img src="https://img.shields.io/badge/Feito_para_o-Nuvio-purple" alt="Feito para o Nuvio"></a>
 </p>
 
 Repositório de provedores (plugins) para o [Nuvio](https://github.com/tapframe/NuvioStreaming) focado em conteúdo em **português do Brasil** (dublado e legendado).
+
+## Recuperação e atribuição
+
+1. Este repositório é a recuperação do trabalho original de [nathanael540](https://github.com/nathanael540/nuvio-fontes-ptbr-plugin), removido em 28/11/2026. O código, a documentação e as especificações são dele, sob GPL-3.0; a publicação atual é mantida por PedroBr020.
+2. O histórico de commits foi preservado pelos forks públicos do projeto, o que mantém a rastreabilidade das mudanças e as referências de commit registradas em [rejected-providers.md](rejected-providers.md).
+3. O campo `author` de cada provedor no manifest mantém `nathanael540`, como atribuição ao autor original.
 
 ## Provedores
 
@@ -14,7 +20,7 @@ A tabela reúne os resultados por catálogo e a data da última verificação on
 
 ## Usar no Nuvio
 
-1. Acesse o [gerador de manifest](https://nathanael540.github.io/nuvio-fontes-ptbr-plugin/) para escolher idioma, tipo de stream, qualidade mínima e formatação, e copie a URL gerada.
+1. Acesse o [gerador de manifest](https://PedroBr020.github.io/plugins-js/) para escolher idioma, tipo de stream, qualidade mínima e formatação, e copie a URL gerada.
 2. No app, abra **Configurações > Conteúdo e descoberta > Plugins**.
 3. Toque em **Adicionar repositório** e cole a URL de **um** manifest. Para mudar os filtros depois, remova o manifest atual antes de adicionar o novo para não repetir streams.
 4. Toque em **Atualizar** para carregar a lista de provedores do manifest.
@@ -113,7 +119,7 @@ OpenSpec: corrigir-selecao-episodio
 
 ### Segurança
 
-Se encontrar uma vulnerabilidade, não abra issue pública: use o [reporte privado de vulnerabilidades](https://github.com/nathanael540/nuvio-fontes-ptbr-plugin/security/advisories/new) do GitHub.
+Se encontrar uma vulnerabilidade, não abra issue pública: use o [reporte privado de vulnerabilidades](https://github.com/PedroBr020/plugins-js/security/advisories/new) do GitHub.
 
 ## Licença
 

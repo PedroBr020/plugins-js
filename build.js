@@ -10,7 +10,7 @@ const ROOT_DIR = __dirname;
 const SRC_DIR = path.join(ROOT_DIR, 'src');
 const OUT_DIR = path.join(ROOT_DIR, 'providers');
 const REFERENCE_COMBINATION = 'prism/all/all/all';
-const PUBLIC_ORIGIN = 'https://raw.githubusercontent.com/nathanael540/nuvio-fontes-ptbr-plugin/main';
+const PUBLIC_ORIGIN = 'https://raw.githubusercontent.com/PedroBr020/plugins-js/main';
 const FILTER_MODULE = path.join(SRC_DIR, '_blocks', 'stream-filter', 'index.mjs');
 const FORMATTER_MODULE = path.join(SRC_DIR, '_blocks', 'custom-formatter', 'index.mjs');
 
